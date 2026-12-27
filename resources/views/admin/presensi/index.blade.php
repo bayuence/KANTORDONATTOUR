@@ -5,16 +5,24 @@
 @section('page_title', 'Evaluasi & Monitoring Presensi Karyawan')
 
 @section('content')
-<!-- Pilih Tanggal & Bulan (otomatis diterapkan saat diubah) -->
+<!-- Pilih Tanggal Harian, Bulan, & Rentang Periode Fleksibel -->
 <div class="bg-white rounded-2xl border border-zinc-200/80 p-4 shadow-xs">
-    <form method="GET" action="{{ route('admin.presensi.index') }}" class="flex flex-wrap items-center gap-3">
+    <form method="GET" action="{{ route('admin.presensi.index') }}" class="flex flex-wrap items-end gap-3">
         <div>
             <label class="block text-[11px] font-semibold text-zinc-500 mb-1">Tanggal Harian</label>
             <input type="date" name="date" value="{{ $selectedDate }}" onchange="this.form.submit()" class="rounded-xl border border-zinc-200 px-3 py-1.5 text-xs">
         </div>
         <div>
-            <label class="block text-[11px] font-semibold text-zinc-500 mb-1">Bulan Rekap</label>
+            <label class="block text-[11px] font-semibold text-zinc-500 mb-1">Bulan Sumber</label>
             <input type="month" name="month" value="{{ $selectedMonth }}" onchange="this.form.submit()" class="rounded-xl border border-zinc-200 px-3 py-1.5 text-xs">
+        </div>
+        <div>
+            <label class="block text-[11px] font-semibold text-zinc-500 mb-1">Periode Dari Tanggal</label>
+            <input type="date" name="start_date" value="{{ $startDate }}" onchange="this.form.submit()" class="rounded-xl border border-zinc-200 px-3 py-1.5 text-xs">
+        </div>
+        <div>
+            <label class="block text-[11px] font-semibold text-zinc-500 mb-1">Sampai Tanggal</label>
+            <input type="date" name="end_date" value="{{ $endDate }}" onchange="this.form.submit()" class="rounded-xl border border-zinc-200 px-3 py-1.5 text-xs">
         </div>
     </form>
 </div>
@@ -49,7 +57,7 @@
     </div>
 </div>
 
-<!-- Sub-Menu Tabs -->
+<!-- Sub-Menu Tabs (Rekap Bulanan & Rekap Konten Dipisah) -->
 <div class="flex flex-wrap items-center gap-1.5 bg-zinc-200/60 p-1.5 rounded-2xl w-fit">
     <button type="button" onclick="switchPresensiTab('divisi')" data-tab="divisi" class="presensi-tab px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer bg-white text-zinc-900 shadow-xs">
         Per Divisi ({{ count($daily['divisions'] ?? []) }})
@@ -61,7 +69,10 @@
         Izin &amp; Sakit ({{ count($leaves['items'] ?? []) }})
     </button>
     <button type="button" onclick="switchPresensiTab('bulanan')" data-tab="bulanan" class="presensi-tab px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer text-zinc-600 hover:text-zinc-900">
-        Rekap Bulanan &amp; Konten
+        Rekap Bulanan ({{ count($monthlyUsers) }})
+    </button>
+    <button type="button" onclick="switchPresensiTab('konten')" data-tab="konten" class="presensi-tab px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer text-zinc-600 hover:text-zinc-900">
+        Rekap Konten ({{ count($kontenUsers) }})
     </button>
 </div>
 
@@ -93,7 +104,7 @@
 <div id="tab-harian" class="presensi-panel hidden bg-white rounded-2xl border border-zinc-200/80 p-5 shadow-xs">
     <h2 class="text-sm font-bold text-zinc-900 mb-3">Detail Kehadiran Harian ({{ \App\Support\DateId::tanggal($selectedDate) }})</h2>
     <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
+        <table data-sortable class="w-full text-left text-xs">
             <thead class="text-zinc-500 border-b border-zinc-200">
                 <tr>
                     <th class="py-2.5">Karyawan</th>
@@ -137,7 +148,7 @@
         <div class="p-3.5 rounded-xl bg-amber-50 text-amber-800 text-xs">{{ $leaves['error'] }}</div>
     @else
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
+            <table data-sortable class="w-full text-left text-xs">
                 <thead class="text-zinc-500 border-b border-zinc-200">
                     <tr>
                         <th class="py-2.5">Nama</th>
@@ -161,33 +172,16 @@
     @endif
 </div>
 
-<!-- Tab 4: Rekap Bulanan & Konten -->
-<div id="tab-bulanan" class="presensi-panel hidden bg-white rounded-2xl border border-zinc-200/80 p-5 shadow-xs space-y-5">
+<!-- Tab 4: Rekap Bulanan (Terpisah & Mendukung Custom Rentang Tanggal) -->
+<div id="tab-bulanan" class="presensi-panel hidden bg-white rounded-2xl border border-zinc-200/80 p-5 shadow-xs space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm font-bold text-zinc-900">Rekap Bulanan &amp; Konten ({{ \App\Support\DateId::bulan($selectedMonth) }})</h2>
-        @if(!empty($monthly['periodLabel']))
-            <span class="text-xs text-zinc-500">Periode: {{ \App\Support\DateId::rentang($monthly['periodLabel']) }}</span>
-        @endif
+        <h2 class="text-sm font-bold text-zinc-900">Rekap Kehadiran Bulanan ({{ \App\Support\DateId::bulan($selectedMonth) }})</h2>
+        <span class="text-xs text-zinc-500">Periode aktif: <strong>{{ \App\Support\DateId::tanggal($startDate) }} s/d {{ \App\Support\DateId::tanggal($endDate) }}</strong></span>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-        <div class="p-4 rounded-xl bg-zinc-50 border border-zinc-200/70">
-            <div class="text-zinc-500">Periode Rekap</div>
-            <div class="font-bold text-zinc-900 mt-1">{{ isset($konten['data']['startDate']) ? \App\Support\DateId::tanggal($konten['data']['startDate']) . ' s/d ' . \App\Support\DateId::tanggal($konten['data']['endDate'] ?? null) : \App\Support\DateId::rentang($monthly['periodLabel'] ?? $selectedMonth) }}</div>
-        </div>
-        <div class="p-4 rounded-xl bg-zinc-50 border border-zinc-200/70">
-            <div class="text-zinc-500">Jumlah Hari</div>
-            <div class="font-bold text-zinc-900 mt-1">{{ $konten['data']['daysInMonth'] ?? count($monthly['days'] ?? []) }} Hari</div>
-        </div>
-        <div class="p-4 rounded-xl bg-zinc-50 border border-zinc-200/70">
-            <div class="text-zinc-500">Karyawan Aktif Bulanan</div>
-            <div class="font-bold text-zinc-900 mt-1">{{ count($monthly['users'] ?? []) }} Orang</div>
-        </div>
-    </div>
-
-    @if(!empty($monthly['users']))
+    @if(!empty($monthlyUsers))
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
+            <table data-sortable class="w-full text-left text-xs">
                 <thead class="text-zinc-500 border-b border-zinc-200">
                     <tr>
                         <th class="py-2.5">Karyawan</th>
@@ -201,7 +195,7 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-100">
-                    @foreach($monthly['users'] as $mUser)
+                    @foreach($monthlyUsers as $mUser)
                         @php $sum = $mUser['summary'] ?? []; @endphp
                         <tr>
                             <td class="py-2.5 font-semibold text-zinc-800">{{ $mUser['user']['name'] ?? '-' }}</td>
@@ -219,6 +213,53 @@
         </div>
     @elseif(!$monthly['ok'])
         <div class="p-3.5 rounded-xl bg-amber-50 text-amber-800 text-xs">{{ $monthly['error'] }}</div>
+    @else
+        <div class="p-6 text-center text-xs text-zinc-400">Belum ada data rekap bulanan.</div>
+    @endif
+</div>
+
+<!-- Tab 5: Rekap Konten (Terpisah & Mendukung Custom Rentang Tanggal) -->
+<div id="tab-konten" class="presensi-panel hidden bg-white rounded-2xl border border-zinc-200/80 p-5 shadow-xs space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-bold text-zinc-900">Rekap Produktivitas Konten ({{ \App\Support\DateId::bulan($selectedMonth) }})</h2>
+        <span class="text-xs text-zinc-500">Periode aktif: <strong>{{ \App\Support\DateId::tanggal($startDate) }} s/d {{ \App\Support\DateId::tanggal($endDate) }}</strong></span>
+    </div>
+
+    @if(!$konten['ok'])
+        <div class="p-3.5 rounded-xl bg-amber-50 text-amber-800 text-xs">{{ $konten['error'] }}</div>
+    @elseif(!empty($kontenUsers))
+        <div class="overflow-x-auto">
+            <table data-sortable class="w-full text-left text-xs">
+                <thead class="text-zinc-500 border-b border-zinc-200">
+                    <tr>
+                        <th class="py-2.5">Kreator / Karyawan</th>
+                        <th class="py-2.5">Divisi</th>
+                        <th class="py-2.5 text-center">Total Konten</th>
+                        <th class="py-2.5 text-center">Video</th>
+                        <th class="py-2.5 text-center">Foto</th>
+                        <th class="py-2.5 text-center">FYP</th>
+                        <th class="py-2.5 text-right">Total Views</th>
+                        <th class="py-2.5 text-right">Total Fee</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-100">
+                    @foreach($kontenUsers as $kUser)
+                        <tr>
+                            <td class="py-2.5 font-semibold text-zinc-800">{{ $kUser['nama'] ?? '-' }}</td>
+                            <td class="py-2.5 text-zinc-500">{{ $kUser['divisi'] ?? '-' }}</td>
+                            <td class="py-2.5 text-center font-bold text-zinc-900">{{ $kUser['totalKonten'] ?? 0 }}</td>
+                            <td class="py-2.5 text-center">{{ $kUser['totalVideo'] ?? 0 }}</td>
+                            <td class="py-2.5 text-center">{{ $kUser['totalFoto'] ?? 0 }}</td>
+                            <td class="py-2.5 text-center font-semibold text-emerald-600">{{ $kUser['totalFyp'] ?? 0 }}</td>
+                            <td class="py-2.5 text-right">{{ number_format($kUser['totalViews'] ?? 0, 0, ',', '.') }}</td>
+                            <td class="py-2.5 text-right font-semibold text-zinc-900">Rp {{ number_format($kUser['totalFee'] ?? 0, 0, ',', '.') }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @else
+        <div class="p-6 text-center text-xs text-zinc-400">Belum ada data rekap konten pada periode ini.</div>
     @endif
 </div>
 @endsection

@@ -6,14 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreAdminUserRequest;
 use App\Http\Requests\Admin\UpdateAdminUserRequest;
 use App\Models\Admin;
-use App\Services\PresensiApiService;
+use App\Services\PresensiDatabaseService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class AdminUserController extends Controller
 {
-    public function __construct(private readonly PresensiApiService $presensiApi)
+    public function __construct(private readonly PresensiDatabaseService $presensiApi)
     {
     }
 

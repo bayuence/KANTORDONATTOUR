@@ -3,11 +3,15 @@
 namespace Tests\Feature;
 
 use App\Models\Admin;
+use App\Models\Division;
 use App\Models\OfficeFolder;
+use App\Models\PresensiUser;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -19,6 +23,28 @@ class KantorDonattourTest extends TestCase
     {
         parent::setUp();
         $this->seed(DatabaseSeeder::class);
+
+        config(['database.connections.pgsql' => [
+            'driver' => 'sqlite',
+            'database' => ':memory:',
+            'prefix' => '',
+        ]]);
+        DB::purge('pgsql');
+
+        $schema = Schema::connection('pgsql');
+        $schema->create('Division', function (Blueprint $table) {
+            $table->string('id')->primary();
+            $table->string('name');
+        });
+        $schema->create('User', function (Blueprint $table) {
+            $table->string('id')->primary();
+            $table->string('name');
+            $table->string('role')->default('employee');
+            $table->string('dob')->nullable();
+            $table->text('photo')->nullable();
+            $table->string('divisionId')->nullable();
+            $table->timestamp('createdAt')->nullable();
+        });
     }
 
     public function test_guest_is_redirected_to_login(): void
@@ -28,16 +54,6 @@ class KantorDonattourTest extends TestCase
 
     public function test_seeded_admin_can_login_with_name_and_dob(): void
     {
-        Http::fake([
-            'presensidonattour.vercel.app/api/login' => Http::response(['message' => 'Not found'], 404),
-            'presensidonattour.vercel.app/api/reports/daily*' => Http::response([
-                'success' => true,
-                'date' => now()->format('Y-m-d'),
-                'summary' => ['totalUsers' => 10, 'totalPresent' => 8, 'totalLate' => 1, 'totalOnTime' => 7, 'totalAbsent' => 2, 'totalOvertime' => 1],
-                'items' => [],
-            ], 200),
-        ]);
-
         $response = $this->post('/login', [
             'name' => 'ence',
             'dob' => '1995-01-01',
@@ -48,16 +64,13 @@ class KantorDonattourTest extends TestCase
         $this->get('/kantor/dashboard')->assertStatus(200)->assertSee('Executive Overview');
     }
 
-    public function test_non_admin_employee_from_presensi_api_is_rejected_with_exact_message(): void
+    public function test_non_admin_employee_from_supabase_is_rejected_with_exact_message(): void
     {
-        Http::fake([
-            'presensidonattour.vercel.app/api/login' => Http::response([
-                'user' => [
-                    'id' => 'emp-123',
-                    'name' => 'budi',
-                    'role' => 'employee',
-                ],
-            ], 200),
+        PresensiUser::create([
+            'id' => 'emp-123',
+            'name' => 'budi',
+            'role' => 'employee',
+            'dob' => '1998-05-10',
         ]);
 
         $response = $this->from('/login')->post('/login', [
@@ -74,10 +87,6 @@ class KantorDonattourTest extends TestCase
 
     public function test_local_non_admin_account_is_rejected_by_middleware_and_login(): void
     {
-        Http::fake([
-            'presensidonattour.vercel.app/api/login' => Http::response(['message' => 'Not found'], 404),
-        ]);
-
         $employee = Admin::create([
             'name' => 'karyawan_biasa',
             'dob' => '1999-03-15',
@@ -143,29 +152,26 @@ class KantorDonattourTest extends TestCase
 
     public function test_direct_supabase_user_table_allows_admin_and_rejects_non_admin(): void
     {
-        $mock = $this->mock(\App\Services\SupabaseAuthService::class);
-        $mock->shouldReceive('attemptDirectLogin')
-            ->with('superadmin_supabase', '1990-02-02')
-            ->once()
-            ->andReturn([
-                'status' => 'ok',
-                'user' => [
-                    'external_id' => 'supa-uuid-1',
-                    'name' => 'superadmin_supabase',
-                    'dob' => '1990-02-02',
-                    'role' => 'admin',
-                    'division_name' => 'Head Office',
-                    'photo_url' => null,
-                ],
-            ]);
+        Division::create([
+            'id' => 'div-ho',
+            'name' => 'Head Office',
+        ]);
 
-        $mock->shouldReceive('attemptDirectLogin')
-            ->with('staff_supabase', '1999-09-09')
-            ->once()
-            ->andReturn([
-                'status' => 'forbidden',
-                'message' => 'Akses ditolak. Web Kantor hanya untuk akun Admin.',
-            ]);
+        PresensiUser::create([
+            'id' => 'supa-uuid-1',
+            'name' => 'superadmin_supabase',
+            'dob' => '1990-02-02',
+            'role' => 'admin',
+            'divisionId' => 'div-ho',
+        ]);
+
+        PresensiUser::create([
+            'id' => 'supa-uuid-2',
+            'name' => 'staff_supabase',
+            'dob' => '1999-09-09',
+            'role' => 'employee',
+            'divisionId' => 'div-ho',
+        ]);
 
         $this->post('/login', [
             'name' => 'superadmin_supabase',
@@ -176,6 +182,7 @@ class KantorDonattourTest extends TestCase
             'external_id' => 'supa-uuid-1',
             'name' => 'superadmin_supabase',
             'role' => 'admin',
+            'division_name' => 'Head Office',
         ]);
 
         $this->post('/logout');
@@ -193,10 +200,6 @@ class KantorDonattourTest extends TestCase
         $this->getJson('/login/suggest?q=en')
             ->assertStatus(200)
             ->assertJsonFragment(['name' => 'ence', 'division' => 'IT']);
-
-        Http::fake([
-            'presensidonattour.vercel.app/api/login' => Http::response(['message' => 'Not found'], 404),
-        ]);
 
         $this->post('/login', [
             'name' => 'ence',

@@ -252,6 +252,81 @@
             navigator.serviceWorker.register('/sw.js').catch(() => {});
         });
     }
+
+    // Global Sortable Tables Engine (add data-sortable to any <table>)
+    (function initSortableTables() {
+        function parseSortValue(cell) {
+            const explicit = cell.getAttribute('data-sort');
+            const raw = (explicit !== null ? explicit : cell.innerText || '').trim();
+            if (!raw || raw === '-') return { type: 'num', val: -Infinity };
+
+            // Ratio like 23/25 -> sort by ratio percentage
+            const ratioMatch = raw.match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/);
+            if (ratioMatch) {
+                const den = parseFloat(ratioMatch[2]);
+                return { type: 'num', val: den > 0 ? parseFloat(ratioMatch[1]) / den : 0 };
+            }
+
+            // Currency / Percentage / Formatted numbers (e.g. Rp 120.000, 92%, 1.240)
+            if (/^(Rp\s*)?[\d.,]+\s*%?$/i.test(raw)) {
+                const cleaned = raw.replace(/Rp|\s|%|(?<=\d)\.(?=\d{3})/gi, '').replace(',', '.');
+                const num = parseFloat(cleaned);
+                if (!Number.isNaN(num)) return { type: 'num', val: num };
+            }
+
+            return { type: 'str', val: raw.toLowerCase() };
+        }
+
+        document.querySelectorAll('table[data-sortable]').forEach(table => {
+            const tbody = table.querySelector('tbody');
+            const headers = table.querySelectorAll('thead th');
+            if (!tbody || headers.length === 0) return;
+
+            headers.forEach((th, colIdx) => {
+                if (th.hasAttribute('data-no-sort')) return;
+                th.classList.add('cursor-pointer', 'select-none', 'hover:text-zinc-900', 'transition');
+
+                const arrow = document.createElement('span');
+                arrow.className = 'sort-arrow inline-block ml-1 text-[10px] text-zinc-400';
+                arrow.textContent = '↕';
+                th.appendChild(arrow);
+
+                th.addEventListener('click', () => {
+                    const currentDir = th.getAttribute('data-sort-dir') === 'asc' ? 'desc' : 'asc';
+
+                    headers.forEach(h => {
+                        h.removeAttribute('data-sort-dir');
+                        const a = h.querySelector('.sort-arrow');
+                        if (a) {
+                            a.textContent = '↕';
+                            a.classList.remove('text-zinc-900');
+                            a.classList.add('text-zinc-400');
+                        }
+                    });
+
+                    th.setAttribute('data-sort-dir', currentDir);
+                    arrow.textContent = currentDir === 'asc' ? '↑' : '↓';
+                    arrow.classList.remove('text-zinc-400');
+                    arrow.classList.add('text-zinc-900');
+
+                    const rows = Array.from(tbody.querySelectorAll('tr')).filter(r => r.children.length > 1);
+                    rows.sort((rowA, rowB) => {
+                        const a = parseSortValue(rowA.children[colIdx]);
+                        const b = parseSortValue(rowB.children[colIdx]);
+                        let cmp = 0;
+                        if (a.type === 'num' && b.type === 'num') {
+                            cmp = a.val - b.val;
+                        } else {
+                            cmp = String(a.val).localeCompare(String(b.val), 'id');
+                        }
+                        return currentDir === 'asc' ? cmp : -cmp;
+                    });
+
+                    rows.forEach(r => tbody.appendChild(r));
+                });
+            });
+        });
+    })();
 </script>
 @stack('scripts')
 </body>

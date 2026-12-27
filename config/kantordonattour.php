@@ -8,7 +8,7 @@ return [
     'presensi' => [
         'base_url' => rtrim(env('PRESENSI_API_URL', 'https://presensidonattour.vercel.app'), '/'),
         'timeout' => (int) env('PRESENSI_API_TIMEOUT', 5),
-        'cache_ttl' => (int) env('PRESENSI_CACHE_TTL', 600),
+        'cache_ttl' => (int) env('PRESENSI_CACHE_TTL', 1800),
     ],
 
     'supabase' => [

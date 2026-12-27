@@ -3,13 +3,14 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Services\PresensiApiService;
+use App\Services\PresensiDatabaseService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class PresensiMonitorController extends Controller
 {
-    public function __construct(private readonly PresensiApiService $presensiApi)
+    public function __construct(private readonly PresensiDatabaseService $presensiApi)
     {
     }
 
@@ -19,16 +20,40 @@ class PresensiMonitorController extends Controller
         $month = $request->string('month')->toString() ?: now()->format('Y-m');
         $fresh = $request->boolean('refresh');
 
+        try {
+            $monthStart = Carbon::createFromFormat('Y-m', $month)->startOfMonth()->format('Y-m-d');
+            $monthEnd = Carbon::createFromFormat('Y-m', $month)->endOfMonth()->format('Y-m-d');
+        } catch (\Throwable) {
+            $month = now()->format('Y-m');
+            $monthStart = now()->startOfMonth()->format('Y-m-d');
+            $monthEnd = now()->endOfMonth()->format('Y-m-d');
+        }
+
+        $startDate = $request->string('start_date')->toString() ?: $monthStart;
+        $endDate = $request->string('end_date')->toString() ?: $monthEnd;
+        if ($startDate > $endDate) {
+            [$startDate, $endDate] = [$endDate, $startDate];
+        }
+
         $bundle = $this->presensiApi->getMonitoringBundle($date, $month, $fresh);
         $daily = $bundle['daily'];
+        $monthly = $bundle['monthly'];
+        $konten = $bundle['konten'];
+
+        $monthlyUsers = $this->presensiApi->summarizeMonthlyRange($monthly['users'] ?? [], $startDate, $endDate);
+        $kontenUsers = $this->presensiApi->summarizeKontenRange($konten['data']['data'] ?? [], $startDate, $endDate);
 
         return view('admin.presensi.index', [
             'daily' => $daily,
-            'monthly' => $bundle['monthly'],
+            'monthly' => $monthly,
+            'monthlyUsers' => $monthlyUsers,
             'leaves' => $bundle['leaves'],
-            'konten' => $bundle['konten'],
+            'konten' => $konten,
+            'kontenUsers' => $kontenUsers,
             'selectedDate' => $date ?? ($daily['date'] ?? now()->format('Y-m-d')),
             'selectedMonth' => $month,
+            'startDate' => $startDate,
+            'endDate' => $endDate,
         ]);
     }
 }

@@ -49,7 +49,7 @@
     <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
         <h2 class="text-sm font-bold text-slate-900 mb-3">Evaluasi Target Outlet ({{ \App\Support\DateId::bulan($selectedMonth) }})</h2>
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
+            <table data-sortable class="w-full text-left text-xs">
                 <thead class="text-slate-500 border-b border-slate-200">
                     <tr>
                         <th class="py-2">Outlet</th>
@@ -115,7 +115,7 @@
 <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
     <h2 class="text-sm font-bold text-slate-900 mb-3">Produk Terlaris ({{ \App\Support\DateId::bulan($selectedMonth) }})</h2>
     <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
+        <table data-sortable class="w-full text-left text-xs">
             <thead class="text-slate-500 border-b border-slate-200">
                 <tr>
                     <th class="py-2">Nama Produk</th>

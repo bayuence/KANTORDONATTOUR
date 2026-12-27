@@ -104,25 +104,32 @@ class PresensiApiService
         $leavesKey = 'presensi.leave_requests';
         $kontenKey = "presensi.konten.{$month}";
 
-        if (!$fresh && Cache::has($dailyKey) && Cache::has($monthlyKey) && Cache::has($leavesKey) && Cache::has($kontenKey)) {
-            return [
-                'daily' => Cache::get($dailyKey),
-                'monthly' => Cache::get($monthlyKey),
-                'leaves' => Cache::get($leavesKey),
-                'konten' => Cache::get($kontenKey),
-            ];
+        if ($fresh) {
+            Cache::forget($dailyKey);
+            Cache::forget($monthlyKey);
+            Cache::forget($leavesKey);
+            Cache::forget($kontenKey);
         }
 
-        $responses = Http::pool(fn (Pool $pool) => [
-            $pool->as('daily')->connectTimeout(3)->timeout($this->timeout)->acceptJson()
-                ->get("{$this->baseUrl}/api/reports/daily", $date ? ['date' => $date] : []),
-            $pool->as('monthly')->connectTimeout(3)->timeout(15)->acceptJson()
-                ->get("{$this->baseUrl}/api/reports/monthly-detail", ['month' => $month]),
-            $pool->as('leaves')->connectTimeout(3)->timeout(4)->acceptJson()
-                ->get("{$this->baseUrl}/api/leave-requests"),
-            $pool->as('konten')->connectTimeout(3)->timeout($this->timeout)->acceptJson()
-                ->get("{$this->baseUrl}/api/konten/rekap", ['bulan' => $month]),
-        ]);
+        $missing = [];
+        if (!Cache::has($dailyKey)) {
+            $missing['daily'] = fn (Pool $pool) => $pool->as('daily')->connectTimeout(3)->timeout($this->timeout)->acceptJson()
+                ->get("{$this->baseUrl}/api/reports/daily", $date ? ['date' => $date] : []);
+        }
+        if (!Cache::has($monthlyKey)) {
+            $missing['monthly'] = fn (Pool $pool) => $pool->as('monthly')->connectTimeout(3)->timeout(15)->acceptJson()
+                ->get("{$this->baseUrl}/api/reports/monthly-detail", ['month' => $month]);
+        }
+        if (!Cache::has($leavesKey)) {
+            $missing['leaves'] = fn (Pool $pool) => $pool->as('leaves')->connectTimeout(3)->timeout(4)->acceptJson()
+                ->get("{$this->baseUrl}/api/leave-requests");
+        }
+        if (!Cache::has($kontenKey)) {
+            $missing['konten'] = fn (Pool $pool) => $pool->as('konten')->connectTimeout(3)->timeout($this->timeout)->acceptJson()
+                ->get("{$this->baseUrl}/api/konten/rekap", ['bulan' => $month]);
+        }
+
+        $responses = !empty($missing) ? Http::pool(fn (Pool $pool) => array_map(fn ($fn) => $fn($pool), $missing)) : [];
 
         if (isset($responses['daily']) && !($responses['daily'] instanceof \Throwable) && $responses['daily']->successful()) {
             Cache::put($dailyKey, $this->normalizeDailyPayload($responses['daily']->json() ?? [], $date), $this->cacheTtl);
@@ -346,6 +353,141 @@ class PresensiApiService
                 'data' => $result['data'],
             ];
         });
+    }
+
+    public function summarizeMonthlyRange(array $users, string $startDate, string $endDate): array
+    {
+        return array_map(function (array $entry) use ($startDate, $endDate) {
+            $daily = $entry['dailyData'] ?? [];
+            if (empty($daily)) {
+                return $entry;
+            }
+
+            $workDays = 0;
+            $present = 0;
+            $late = 0;
+            $izin = 0;
+            $sakit = 0;
+            $absent = 0;
+            $overtime = 0;
+
+            foreach ($daily as $day => $info) {
+                if ($day < $startDate || $day > $endDate || !empty($info['isBeforeJoin'])) {
+                    continue;
+                }
+                if (!empty($info['isOff'])) {
+                    continue;
+                }
+
+                $status = strtolower((string) ($info['status'] ?? ''));
+                if ($status === 'upcoming') {
+                    continue;
+                }
+
+                $workDays++;
+                if (!empty($info['inTime']) || $status === 'present' || $status === 'late') {
+                    $present++;
+                    if (!empty($info['isLate']) || $status === 'late') {
+                        $late++;
+                    }
+                } elseif ($status === 'izin') {
+                    $izin++;
+                } elseif ($status === 'sakit') {
+                    $sakit++;
+                } else {
+                    $absent++;
+                }
+
+                if (!empty($info['isOvertime'])) {
+                    $overtime++;
+                }
+            }
+
+            $entry['summary'] = [
+                'totalWorkDays' => $workDays,
+                'totalPresent' => $present,
+                'totalLateCount' => $late,
+                'totalIzin' => $izin,
+                'totalSakit' => $sakit,
+                'totalAbsent' => $absent,
+                'totalOvertimeDays' => $overtime,
+                'presencePercent' => $workDays > 0 ? (int) round(($present / $workDays) * 100) : 0,
+            ];
+
+            return $entry;
+        }, $users);
+    }
+
+    public function summarizeKontenRange(array $kontenUsers, string $startDate, string $endDate): array
+    {
+        return array_map(function (array $row) use ($startDate, $endDate) {
+            $harian = $row['harian'] ?? [];
+            if (empty($harian)) {
+                return $row;
+            }
+
+            $totalKonten = 0;
+            $totalFoto = 0;
+            $totalVideo = 0;
+            $totalFyp = 0;
+            $totalViews = 0;
+            $totalFeeKonten = 0;
+            $totalFeeFyp = 0;
+            $totalFee = 0;
+
+            foreach ($harian as $day => $dayInfo) {
+                if ($day < $startDate || $day > $endDate) {
+                    continue;
+                }
+
+                $items = $dayInfo['items'] ?? [];
+                if (!empty($items) && is_array($items)) {
+                    foreach ($items as $item) {
+                        if (!is_array($item)) {
+                            continue;
+                        }
+                        $totalKonten++;
+                        $jenis = strtoupper((string) ($item['jenis'] ?? ''));
+                        if ($jenis === 'FOTO') {
+                            $totalFoto++;
+                        } else {
+                            $totalVideo++;
+                        }
+                        if (!empty($item['isFyp'])) {
+                            $totalFyp++;
+                        }
+                        $totalViews += (int) ($item['views'] ?? 0);
+                        $fk = (int) ($item['feeKonten'] ?? 0);
+                        $ff = (int) ($item['feeFyp'] ?? 0);
+                        $totalFeeKonten += $fk;
+                        $totalFeeFyp += $ff;
+                        $totalFee += (int) ($item['totalFee'] ?? ($fk + $ff));
+                    }
+                } else {
+                    $cnt = (int) ($dayInfo['konten'] ?? 0);
+                    $totalKonten += $cnt;
+                    if (strtoupper((string) ($dayInfo['jenis'] ?? '')) === 'FOTO') {
+                        $totalFoto += $cnt;
+                    } else {
+                        $totalVideo += $cnt;
+                    }
+                    if (!empty($dayInfo['fyp'])) {
+                        $totalFyp++;
+                    }
+                }
+            }
+
+            $row['totalKonten'] = $totalKonten;
+            $row['totalFoto'] = $totalFoto;
+            $row['totalVideo'] = $totalVideo;
+            $row['totalFyp'] = $totalFyp;
+            $row['totalViews'] = $totalViews;
+            $row['totalFeeKonten'] = $totalFeeKonten;
+            $row['totalFeeFyp'] = $totalFeeFyp;
+            $row['totalFee'] = $totalFee;
+
+            return $row;
+        }, $kontenUsers);
     }
 
     private function get(string $path, array $query = [], ?int $customTimeout = null): array

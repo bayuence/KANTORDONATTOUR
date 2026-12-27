@@ -92,14 +92,14 @@
             {{ $search ? "Hasil Pencarian: \"{$search}\"" : ($currentFolder ? "Daftar File di {$currentFolder->name}" : 'File Terbaru') }}
         </h2>
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
+            <table data-sortable class="w-full text-left text-xs">
                 <thead class="text-slate-500 border-b border-slate-200">
                     <tr>
                         <th class="py-2">Nama File</th>
                         <th class="py-2">Folder</th>
                         <th class="py-2">Ukuran</th>
                         <th class="py-2">Uploader</th>
-                        <th class="py-2 text-right">Aksi</th>
+                        <th data-no-sort class="py-2 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">

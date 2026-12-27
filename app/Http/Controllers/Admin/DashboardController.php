@@ -7,13 +7,13 @@ use App\Models\OfficeFile;
 use App\Models\OfficeFileLog;
 use App\Services\CmsService;
 use App\Services\KasirApiService;
-use App\Services\PresensiApiService;
+use App\Services\PresensiDatabaseService;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
     public function __construct(
-        private readonly PresensiApiService $presensiApi,
+        private readonly PresensiDatabaseService $presensiApi,
         private readonly KasirApiService $kasirApi,
         private readonly CmsService $cmsService
     ) {
