@@ -24,9 +24,14 @@
             <label class="block text-[11px] font-semibold text-zinc-500 mb-1">Sampai Tanggal</label>
             <input type="date" name="end_date" value="{{ $endDate }}" onchange="this.form.submit()" class="rounded-xl border border-zinc-200 px-3 py-1.5 text-xs">
         </div>
+        <div class="ml-auto flex items-center gap-2 text-[11px] text-zinc-500 pb-1">
+            <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span>Live &bull; <span id="presensi-last-sync">{{ \Carbon\Carbon::now('Asia/Jakarta')->format('H:i:s') }}</span> WIB</span>
+        </div>
     </form>
 </div>
 
+<div id="presensi-live-root" class="space-y-6">
 @if(!$daily['ok'])
     <div class="rounded-2xl bg-amber-50/80 border border-amber-200 p-4 text-xs text-amber-800">
         Peringatan API Presensi Harian: {{ $daily['error'] }}
@@ -142,8 +147,18 @@
 </div>
 
 <!-- Tab 3: Pengajuan Izin & Sakit -->
-<div id="tab-izin" class="presensi-panel hidden bg-white rounded-2xl border border-zinc-200/80 p-5 shadow-xs">
-    <h2 class="text-sm font-bold text-zinc-900 mb-3">Pengajuan Izin &amp; Sakit</h2>
+<div id="tab-izin" class="presensi-panel hidden bg-white rounded-2xl border border-zinc-200/80 p-5 shadow-xs space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-bold text-zinc-900">Pengajuan Izin &amp; Sakit</h2>
+        <div class="inline-flex items-center gap-1 bg-zinc-100 p-1 rounded-xl border border-zinc-200/70">
+            <button type="button" onclick="filterIzinScope('month')" data-izin-scope="month" class="izin-scope-btn px-3 py-1 rounded-lg text-[11px] font-semibold bg-zinc-900 text-white cursor-pointer transition">
+                Bulan Ini ({{ \App\Support\DateId::bulan($selectedMonth) }})
+            </button>
+            <button type="button" onclick="filterIzinScope('all')" data-izin-scope="all" class="izin-scope-btn px-3 py-1 rounded-lg text-[11px] font-semibold text-zinc-600 hover:text-zinc-900 cursor-pointer transition">
+                Semua Bulan ({{ count($leaves['items']) }})
+            </button>
+        </div>
+    </div>
     @if(!$leaves['ok'])
         <div class="p-3.5 rounded-xl bg-amber-50 text-amber-800 text-xs">{{ $leaves['error'] }}</div>
     @else
@@ -151,21 +166,43 @@
             <table data-sortable class="w-full text-left text-xs">
                 <thead class="text-zinc-500 border-b border-zinc-200">
                     <tr>
+                        <th class="py-2.5">Tanggal</th>
                         <th class="py-2.5">Nama</th>
                         <th class="py-2.5">Jenis / Alasan</th>
                         <th class="py-2.5 text-right">Status</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-100">
-                    @forelse(array_slice($leaves['items'], 0, 25) as $lv)
-                        <tr>
-                            <td class="py-2.5 font-medium text-zinc-800">{{ $lv['user']['name'] ?? $lv['name'] ?? '-' }}</td>
-                            <td class="py-2.5 text-zinc-600">{{ $lv['type'] ?? $lv['reason'] ?? '-' }}</td>
+                    @forelse($leaves['items'] as $lv)
+                        @php
+                            $reqDate = (string) ($lv['requestDate'] ?? '');
+                            $reqMonth = substr($reqDate, 0, 7);
+                            $isCurrentMonth = $reqMonth === $selectedMonth;
+                        @endphp
+                        <tr class="izin-row {{ $isCurrentMonth ? '' : 'hidden' }}" data-month="{{ $reqMonth }}">
+                            <td class="py-2.5 text-zinc-600 whitespace-nowrap" data-sort="{{ $reqDate }}">
+                                {{ $reqDate !== '' ? \App\Support\DateId::tanggal($reqDate) : '-' }}
+                            </td>
+                            <td class="py-2.5 font-medium text-zinc-800">
+                                {{ $lv['user']['name'] ?? $lv['name'] ?? '-' }}
+                                @if(!empty($lv['user']['division']) && $lv['user']['division'] !== '-')
+                                    <span class="text-[11px] font-normal text-zinc-400">&bull; {{ $lv['user']['division'] }}</span>
+                                @endif
+                            </td>
+                            <td class="py-2.5 text-zinc-600">
+                                <span class="font-medium text-zinc-800">{{ ucfirst((string) ($lv['type'] ?? '-')) }}</span>
+                                @if(!empty($lv['reason']))
+                                    <span class="text-zinc-400"> &mdash; {{ $lv['reason'] }}</span>
+                                @endif
+                            </td>
                             <td class="py-2.5 text-right"><span class="px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-700 font-medium">{{ $lv['status'] ?? 'PENDING' }}</span></td>
                         </tr>
                     @empty
-                        <tr><td colspan="3" class="py-6 text-center text-zinc-400">Tidak ada pengajuan izin.</td></tr>
+                        <tr><td colspan="4" class="py-6 text-center text-zinc-400">Tidak ada pengajuan izin.</td></tr>
                     @endforelse
+                    <tr id="izin-empty-month" class="hidden">
+                        <td colspan="4" class="py-6 text-center text-zinc-400">Tidak ada pengajuan izin/sakit pada bulan ini.</td>
+                    </tr>
                 </tbody>
             </table>
         </div>
@@ -262,11 +299,16 @@
         <div class="p-6 text-center text-xs text-zinc-400">Belum ada data rekap konten pada periode ini.</div>
     @endif
 </div>
+</div>
 @endsection
 
 @push('scripts')
 <script>
+let activePresensiTab = 'divisi';
+let activeIzinScope = 'month';
+
 function switchPresensiTab(tabName) {
+    activePresensiTab = tabName;
     document.querySelectorAll('.presensi-panel').forEach(panel => {
         panel.classList.add('hidden');
     });
@@ -283,5 +325,45 @@ function switchPresensiTab(tabName) {
         activeBtn.classList.remove('text-zinc-600');
     }
 }
+
+function filterIzinScope(scope) {
+    activeIzinScope = scope;
+    const selectedMonth = @json($selectedMonth);
+    let visibleCount = 0;
+
+    document.querySelectorAll('.izin-row').forEach(row => {
+        const show = (scope === 'all') || (row.dataset.month === selectedMonth);
+        row.classList.toggle('hidden', !show);
+        if (show) visibleCount++;
+    });
+
+    const emptyRow = document.getElementById('izin-empty-month');
+    if (emptyRow) {
+        emptyRow.classList.toggle('hidden', visibleCount > 0 || document.querySelectorAll('.izin-row').length === 0);
+    }
+
+    document.querySelectorAll('.izin-scope-btn').forEach(btn => {
+        const active = btn.dataset.izinScope === scope;
+        btn.classList.toggle('bg-zinc-900', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-zinc-600', !active);
+    });
+}
+
+document.addEventListener('app:live-updated', () => {
+    switchPresensiTab(activePresensiTab);
+    filterIzinScope(activeIzinScope);
+    const syncEl = document.getElementById('presensi-last-sync');
+    if (syncEl) {
+        syncEl.textContent = new Date().toLocaleTimeString('id-ID', {
+            timeZone: 'Asia/Jakarta',
+            hour12: false,
+        }).replace(/\./g, ':');
+    }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+    filterIzinScope('month');
+});
 </script>
 @endpush

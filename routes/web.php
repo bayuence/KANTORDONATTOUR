@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DocumentController;
 use App\Http\Controllers\Admin\KasirMonitorController;
+use App\Http\Controllers\Admin\LiveVersionController;
 use App\Http\Controllers\Admin\PresensiMonitorController;
 use App\Http\Controllers\Admin\WebCmsController;
 use App\Http\Controllers\Auth\LoginController;
@@ -25,6 +26,7 @@ Route::middleware(['auth', 'admin'])
     ->prefix('kantor')
     ->name('admin.')
     ->group(function () {
+        Route::get('/live-version', LiveVersionController::class)->name('live-version');
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
         // Website Monitoring (donattour.com)

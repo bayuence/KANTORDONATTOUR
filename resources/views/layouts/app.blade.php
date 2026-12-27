@@ -179,7 +179,7 @@
         </header>
 
         <!-- Page Body -->
-        <main class="flex-1 p-4 sm:p-6 space-y-6">
+        <main id="app-live-main" class="flex-1 p-4 sm:p-6 space-y-6">
             @if(session('success'))
                 <div class="rounded-2xl bg-emerald-50/80 border border-emerald-200 px-4 py-3 text-xs font-medium text-emerald-800 flex items-center justify-between">
                     <span>{{ session('success') }}</span>
@@ -254,7 +254,7 @@
     }
 
     // Global Sortable Tables Engine (add data-sortable to any <table>)
-    (function initSortableTables() {
+    window.initSortableTables = function initSortableTables() {
         function parseSortValue(cell) {
             const explicit = cell.getAttribute('data-sort');
             const raw = (explicit !== null ? explicit : cell.innerText || '').trim();
@@ -326,6 +326,73 @@
                 });
             });
         });
+    };
+    window.initSortableTables();
+
+    // Event-driven Live Auto-Refresh: polls lightweight version hash every 3s,
+    // and only re-fetches page content when actual database changes are detected.
+    (function initGlobalLiveRefresh() {
+        let lastLiveVersion = null;
+        const versionUrl = @json(route('admin.live-version'));
+
+        async function checkAndRefresh() {
+            if (document.hidden) return;
+            const activeTag = document.activeElement?.tagName;
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
+            if (document.querySelector('dialog[open], [role="dialog"]:not(.hidden), [id*="modal"]:not(.hidden)')) return;
+            const mainEl = document.getElementById('app-live-main');
+            if (!mainEl || mainEl.querySelector('iframe')) return;
+
+            try {
+                const vRes = await fetch(versionUrl, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    cache: 'no-store',
+                });
+                if (!vRes.ok) return;
+                const vData = await vRes.json();
+                if (!vData?.version) return;
+
+                if (lastLiveVersion === null) {
+                    lastLiveVersion = vData.version;
+                    return;
+                }
+                if (vData.version === lastLiveVersion) {
+                    return;
+                }
+                lastLiveVersion = vData.version;
+
+                const res = await fetch(window.location.href, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    cache: 'no-store',
+                });
+                if (!res.ok) return;
+                const html = await res.text();
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+
+                const curPresensi = document.getElementById('presensi-live-root');
+                const nextPresensi = doc.getElementById('presensi-live-root');
+                if (curPresensi && nextPresensi) {
+                    curPresensi.innerHTML = nextPresensi.innerHTML;
+                } else {
+                    const nextMain = doc.getElementById('app-live-main');
+                    if (nextMain) {
+                        mainEl.innerHTML = nextMain.innerHTML;
+                    }
+                }
+
+                const curAdmins = document.getElementById('active-admins-wrapper');
+                const nextAdmins = doc.getElementById('active-admins-wrapper');
+                if (curAdmins && nextAdmins && document.getElementById('active-admins-popover')?.classList.contains('hidden')) {
+                    curAdmins.innerHTML = nextAdmins.innerHTML;
+                }
+
+                window.initSortableTables();
+                document.dispatchEvent(new CustomEvent('app:live-updated'));
+            } catch (_) {}
+        }
+
+        checkAndRefresh();
+        setInterval(checkAndRefresh, 3000);
     })();
 </script>
 @stack('scripts')

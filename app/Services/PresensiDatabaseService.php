@@ -122,7 +122,7 @@ class PresensiDatabaseService
 
             // Never select "photo" column on list/report queries
             $attendances = Attendance::select(['id', 'userId', 'type', 'location', 'timestamp'])
-                ->whereBetween('timestamp', [$utcStart, $utcEnd])
+                ->whereBetween('timestamp', [$utcStart->format('Y-m-d H:i:s'), $utcEnd->format('Y-m-d H:i:s')])
                 ->orderBy('timestamp')
                 ->get()
                 ->groupBy('userId');
@@ -300,7 +300,10 @@ class PresensiDatabaseService
 
             // Never select "photo" column
             $attendances = Attendance::select(['id', 'userId', 'type', 'timestamp'])
-                ->whereBetween('timestamp', [$start->copy()->utc(), $end->copy()->utc()])
+                ->whereBetween('timestamp', [
+                    $start->copy()->utc()->format('Y-m-d H:i:s'),
+                    $end->copy()->utc()->format('Y-m-d H:i:s'),
+                ])
                 ->orderBy('timestamp')
                 ->get();
 

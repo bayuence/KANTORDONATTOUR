@@ -255,6 +255,7 @@ class PresensiDatabaseServiceTest extends TestCase
         $this->assertSame(0, $daily['summary']['totalLate']);
         $this->assertSame(1, $daily['summary']['totalOvertime']);
         $this->assertNull($daily['items'][0]['user']['photo']);
+        $this->assertSame('07:50:00', \App\Support\DateId::jam($daily['items'][0]['inRecord']['timestamp']));
 
         $this->assertTrue($leaves['ok']);
         $this->assertCount(2, $leaves['items']);

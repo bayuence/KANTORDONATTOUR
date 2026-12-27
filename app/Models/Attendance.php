@@ -27,11 +27,17 @@ class Attendance extends Model
         'timestamp',
     ];
 
-    protected function casts(): array
+    public function getTimestampAttribute($value): ?\Illuminate\Support\Carbon
     {
-        return [
-            'timestamp' => 'datetime',
-        ];
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if ($value instanceof \Carbon\CarbonInterface) {
+            return \Illuminate\Support\Carbon::instance($value)->setTimezone('UTC');
+        }
+
+        return \Illuminate\Support\Carbon::parse((string) $value, 'UTC');
     }
 
     public function user(): BelongsTo
