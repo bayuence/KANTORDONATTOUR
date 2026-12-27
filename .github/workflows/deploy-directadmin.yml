@@ -18,7 +18,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: mbstring, pdo_pgsql, pgsql, curl, zip, gd
+          extensions: mbstring, pdo_pgsql, pgsql, pdo_mysql, curl, zip, gd
           tools: composer:v2
 
       - name: Install Composer dependencies (production)
@@ -35,23 +35,33 @@ jobs:
           npm ci
           npm run build
 
-      - name: Sync files to DirectAdmin via FTP
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          server-dir: ${{ secrets.FTP_SERVER_DIR }}
-          exclude: |
-            **/.git*
-            **/.git*/**
-            **/node_modules/**
-            **/.env
-            **/.env.*
-            **/storage/logs/**
-            **/storage/framework/cache/**
-            **/storage/framework/sessions/**
-            **/storage/framework/views/**
-            **/storage/app/kantor_files/**
-            **/database/database.sqlite
-            **/tests/**
+      - name: Install lftp
+        run: sudo apt-get update && sudo apt-get install -y lftp
+
+      - name: Sync all files to DirectAdmin via lftp
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_SERVER_DIR: ${{ secrets.FTP_SERVER_DIR }}
+        run: |
+          lftp -u "$FTP_USERNAME","$FTP_PASSWORD" "$FTP_SERVER" <<EOF
+          set ssl:verify-certificate no
+          set ftp:ssl-allow yes
+          set net:timeout 30
+          set net:max-retries 3
+          mirror -R --verbose --parallel=4 --only-newer \
+            --exclude ^\.git \
+            --exclude ^node_modules/ \
+            --exclude ^\.env$ \
+            --exclude ^\.env\. \
+            --exclude ^storage/logs/ \
+            --exclude ^storage/framework/cache/ \
+            --exclude ^storage/framework/sessions/ \
+            --exclude ^storage/framework/views/ \
+            --exclude ^storage/app/kantor_files/ \
+            --exclude ^database/database\.sqlite$ \
+            --exclude ^tests/ \
+            ./ "$FTP_SERVER_DIR"
+          bye
+          EOF
