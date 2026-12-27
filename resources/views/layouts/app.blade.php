@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full bg-slate-50">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>@yield('title', 'Dashboard') — KANTORDONATTOUR</title>
+    <link rel="icon" href="{{ asset('logoDONATTOUR.PNG') }}" type="image/png">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body class="h-full text-slate-800 antialiased">
+<div class="min-h-full flex" id="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="fixed inset-0 z-30 bg-slate-900/60 hidden lg:hidden" onclick="toggleSidebar(false)"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-slate-900 text-slate-100 transform -translate-x-full lg:translate-x-0 lg:static lg:inset-0 transition-transform duration-200 ease-in-out flex flex-col shrink-0">
+        <!-- Brand -->
+        <div class="h-16 px-5 flex items-center justify-between border-b border-slate-800">
+            <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-white p-1.5 flex items-center justify-center shrink-0 shadow-sm">
+                    <img src="{{ asset('logoDONATTOUR.PNG') }}" alt="Donattour" class="w-full h-full object-contain">
+                </div>
+                <div>
+                    <div class="text-sm font-bold tracking-wide text-white leading-tight">KANTORDONATTOUR</div>
+                    <div class="text-[11px] text-amber-400 font-medium">Head Office Portal</div>
+                </div>
+            </a>
+            <button type="button" class="lg:hidden text-slate-400 hover:text-white" onclick="toggleSidebar(false)">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="flex-1 px-3 py-5 space-y-1 overflow-y-auto text-sm">
+            <div class="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Executive</div>
+
+            <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {{ request()->routeIs('admin.dashboard') ? 'bg-amber-500/15 text-amber-400 font-semibold' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                Dashboard Induk
+            </a>
+
+            <div class="px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Sub-Bisnis &amp; Operasional</div>
+
+            <a href="{{ route('admin.presensi.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {{ request()->routeIs('admin.presensi.*') ? 'bg-amber-500/15 text-amber-400 font-semibold' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                Monitoring Presensi
+            </a>
+
+            <a href="{{ route('admin.kasir.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {{ request()->routeIs('admin.kasir.*') ? 'bg-amber-500/15 text-amber-400 font-semibold' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                Monitoring Kasir (POS)
+            </a>
+
+            <a href="{{ route('admin.cms.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {{ request()->routeIs('admin.cms.*') ? 'bg-amber-500/15 text-amber-400 font-semibold' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9"/></svg>
+                Website donattour.com
+            </a>
+
+            <div class="px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Kantor &amp; Tata Kelola</div>
+
+            <a href="{{ route('admin.documents.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {{ request()->routeIs('admin.documents.*') ? 'bg-amber-500/15 text-amber-400 font-semibold' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+                File &amp; Dokumen Kantor
+            </a>
+
+            <a href="{{ route('admin.users.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {{ request()->routeIs('admin.users.*') ? 'bg-amber-500/15 text-amber-400 font-semibold' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                Manajemen Admin
+            </a>
+        </nav>
+
+        <!-- Admin User Footer -->
+        <div class="p-4 border-t border-slate-800 bg-slate-950/40">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-amber-500/20 text-amber-400 font-bold flex items-center justify-center uppercase">
+                    {{ substr(auth()->user()->name ?? 'A', 0, 1) }}
+                </div>
+                <div class="min-w-0 flex-1">
+                    <div class="text-sm font-semibold text-white truncate">{{ auth()->user()->name }}</div>
+                    <div class="text-xs text-slate-400 truncate">{{ auth()->user()->division_name ?? 'Head Office' }}</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+        <!-- Topbar -->
+        <header class="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20">
+            <div class="flex items-center gap-3 min-w-0">
+                <button type="button" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100" onclick="toggleSidebar(true)">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+                <div class="min-w-0">
+                    <nav class="flex items-center gap-1.5 text-xs text-slate-500">
+                        <a href="{{ route('admin.dashboard') }}" class="hover:text-slate-800">Kantor</a>
+                        <span>/</span>
+                        <span class="text-slate-700 font-medium truncate">@yield('breadcrumb', 'Dashboard')</span>
+                    </nav>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">@yield('page_title', 'Executive Overview')</h1>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <!-- Active Logged-in Admin Avatars -->
+                <div class="relative" id="active-admins-wrapper">
+                    <button
+                        type="button"
+                        onclick="toggleActiveAdminsPopover()"
+                        title="Admin sedang aktif"
+                        class="flex items-center gap-2 p-1 pr-2 rounded-full hover:bg-slate-100 transition cursor-pointer"
+                    >
+                        <div class="flex -space-x-2">
+                            @foreach($activeAdmins->take(5) as $activeAdmin)
+                                <div class="w-8 h-8 rounded-full ring-2 ring-white bg-slate-900 text-white text-xs font-bold flex items-center justify-center overflow-hidden uppercase shadow-sm">
+                                    @if(!empty($activeAdmin->photo_url))
+                                        <img src="{{ $activeAdmin->photo_url }}" alt="{{ $activeAdmin->name }}" class="w-full h-full object-cover">
+                                    @else
+                                        {{ substr($activeAdmin->name, 0, 1) }}
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                        @if($activeAdmins->count() > 5)
+                            <span class="text-xs font-semibold text-slate-600">+{{ $activeAdmins->count() - 5 }}</span>
+                        @endif
+                    </button>
+
+                    <!-- Popover Daftar Admin Aktif -->
+                    <div id="active-admins-popover" class="hidden absolute right-0 mt-2 w-64 bg-white rounded-2xl border border-slate-200 shadow-xl py-2 z-50">
+                        <div class="px-3.5 py-2 border-b border-slate-100 flex items-center justify-between">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Sedang Login</span>
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-semibold">{{ $activeAdmins->count() }} Aktif</span>
+                        </div>
+                        <div class="max-h-60 overflow-y-auto divide-y divide-slate-100">
+                            @foreach($activeAdmins as $activeAdmin)
+                                <div class="px-3.5 py-2.5 flex items-center gap-2.5">
+                                    <div class="w-8 h-8 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center overflow-hidden uppercase shrink-0">
+                                        @if(!empty($activeAdmin->photo_url))
+                                            <img src="{{ $activeAdmin->photo_url }}" alt="{{ $activeAdmin->name }}" class="w-full h-full object-cover">
+                                        @else
+                                            {{ substr($activeAdmin->name, 0, 1) }}
+                                        @endif
+                                    </div>
+                                    <div class="min-w-0 flex-1">
+                                        <div class="text-xs font-semibold text-slate-900 truncate flex items-center gap-1.5">
+                                            <span>{{ $activeAdmin->name }}</span>
+                                            @if($activeAdmin->id === auth()->id())
+                                                <span class="px-1.5 py-0.2 rounded bg-slate-100 text-[10px] text-slate-600 font-medium">Anda</span>
+                                            @endif
+                                        </div>
+                                        <div class="text-[11px] text-slate-400 truncate">{{ $activeAdmin->division_name ?? 'IT' }}</div>
+                                    </div>
+                                    <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-rose-50 hover:text-rose-700 border border-slate-200 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                        Keluar
+                    </button>
+                </form>
+            </div>
+        </header>
+
+        <!-- Page Body -->
+        <main class="flex-1 p-4 sm:p-6 space-y-6">
+            @if(session('success'))
+                <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800 flex items-center justify-between">
+                    <span>{{ session('success') }}</span>
+                </div>
+            @endif
+            @if(session('warning'))
+                <div class="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800">
+                    {{ session('warning') }}
+                </div>
+            @endif
+            @if($errors->any())
+                <div class="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-800">
+                    <ul class="list-disc list-inside space-y-1">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            @yield('content')
+        </main>
+    </div>
+</div>
+
+<script>
+    function toggleSidebar(open) {
+        const sidebar = document.getElementById('sidebar');
+        const backdrop = document.getElementById('sidebar-backdrop');
+        if (open) {
+            sidebar.classList.remove('-translate-x-full');
+            backdrop.classList.remove('hidden');
+        } else {
+            sidebar.classList.add('-translate-x-full');
+            backdrop.classList.add('hidden');
+        }
+    }
+
+    function toggleActiveAdminsPopover() {
+        const popover = document.getElementById('active-admins-popover');
+        if (popover) {
+            popover.classList.toggle('hidden');
+        }
+    }
+
+    document.addEventListener('click', function (e) {
+        const wrapper = document.getElementById('active-admins-wrapper');
+        const popover = document.getElementById('active-admins-popover');
+        if (wrapper && popover && !wrapper.contains(e.target)) {
+            popover.classList.add('hidden');
+        }
+    });
+</script>
+@stack('scripts')
+</body>
+</html>

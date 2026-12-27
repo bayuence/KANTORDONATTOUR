@@ -1,0 +1,107 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Admin;
+use App\Models\OfficeFile;
+use App\Models\OfficeFileLog;
+use App\Models\OfficeFolder;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+class FileManagerService
+{
+    public function createFolder(array $data, Admin $admin, Request $request): OfficeFolder
+    {
+        $folder = OfficeFolder::create([
+            'parent_id' => $data['parent_id'] ?? null,
+            'name' => $data['name'],
+            'slug' => Str::slug($data['name']) . '-' . Str::lower(Str::random(4)),
+            'division' => $data['division'],
+            'description' => $data['description'] ?? null,
+            'created_by' => $admin->id,
+        ]);
+
+        $this->logAction(null, $folder->name, $admin, 'create_folder', $request);
+
+        return $folder;
+    }
+
+    public function uploadFile(OfficeFolder $folder, UploadedFile $uploaded, Admin $admin, Request $request): OfficeFile
+    {
+        $baseFolder = config('kantordonattour.file_manager.storage_folder', 'kantor_files');
+        $divisionSlug = Str::slug($folder->division);
+        $ext = strtolower($uploaded->getClientOriginalExtension() ?: 'bin');
+        $storedName = Str::uuid()->toString() . '.' . $ext;
+        $directory = "{$baseFolder}/{$divisionSlug}/folder-{$folder->id}";
+
+        $path = $uploaded->storeAs($directory, $storedName, 'local');
+
+        $file = OfficeFile::create([
+            'folder_id' => $folder->id,
+            'original_name' => $uploaded->getClientOriginalName(),
+            'stored_name' => $storedName,
+            'storage_path' => $path,
+            'mime_type' => $uploaded->getClientMimeType(),
+            'extension' => $ext,
+            'size_bytes' => $uploaded->getSize(),
+            'uploaded_by' => $admin->id,
+        ]);
+
+        $this->logAction($file, $file->original_name, $admin, 'upload', $request);
+
+        return $file;
+    }
+
+    public function downloadFile(OfficeFile $file, Admin $admin, Request $request): BinaryFileResponse
+    {
+        $fullPath = Storage::disk('local')->path($file->storage_path);
+        abort_unless(file_exists($fullPath), 404, 'File tidak ditemukan di penyimpanan.');
+
+        $file->increment('download_count');
+        $this->logAction($file, $file->original_name, $admin, 'download', $request);
+
+        return response()->download($fullPath, $file->original_name);
+    }
+
+    public function previewFile(OfficeFile $file, Admin $admin, Request $request): BinaryFileResponse
+    {
+        $fullPath = Storage::disk('local')->path($file->storage_path);
+        abort_unless(file_exists($fullPath), 404, 'File tidak ditemukan di penyimpanan.');
+
+        $this->logAction($file, $file->original_name, $admin, 'preview', $request);
+
+        return response()->file($fullPath, [
+            'Content-Type' => $file->mime_type ?: 'application/octet-stream',
+            'Content-Disposition' => 'inline; filename="' . addslashes($file->original_name) . '"',
+        ]);
+    }
+
+    public function deleteFile(OfficeFile $file, Admin $admin, Request $request): void
+    {
+        $fileName = $file->original_name;
+        if (Storage::disk('local')->exists($file->storage_path)) {
+            Storage::disk('local')->delete($file->storage_path);
+        }
+
+        $this->logAction($file, $fileName, $admin, 'delete', $request);
+        $file->delete();
+    }
+
+    private function logAction(?OfficeFile $file, string $fileName, Admin $admin, string $action, Request $request): void
+    {
+        OfficeFileLog::create([
+            'file_id' => $file?->id,
+            'file_name' => $fileName,
+            'admin_id' => $admin->id,
+            'admin_name' => $admin->name,
+            'action' => $action,
+            'ip_address' => $request->ip(),
+            'user_agent' => Str::limit((string) $request->userAgent(), 250),
+            'created_at' => now(),
+        ]);
+    }
+}
