@@ -11,6 +11,9 @@ return [
         'cache_ttl' => (int) env('PRESENSI_CACHE_TTL', 1800),
     ],
 
+    'presensi_db_connection' => env('PRESENSI_DB_CONNECTION', 'pgsql'),
+    'presensi_bridge_secret' => env('PRESENSI_BRIDGE_SECRET', ''),
+
     'supabase' => [
         'direct_login' => (bool) env('SUPABASE_DIRECT_LOGIN', true),
         'user_table' => env('SUPABASE_USER_TABLE', 'public."User"'),

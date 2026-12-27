@@ -320,4 +320,40 @@ class PresensiDatabaseServiceTest extends TestCase
         $this->assertSame(50000, $summary['totalFeeFyp']);
         $this->assertSame(70000, $summary['totalFee']);
     }
+
+    public function test_mysql_presensi_connection_resolves_lowercase_table_names(): void
+    {
+        config(['kantordonattour.presensi_db_connection' => 'mysql_presensi']);
+
+        $this->assertSame('mysql_presensi', (new PresensiUser())->getConnectionName());
+        $this->assertSame('user', (new PresensiUser())->getTable());
+        $this->assertSame('attendance', (new Attendance())->getTable());
+        $this->assertSame('kontenrecord', (new KontenRecord())->getTable());
+        $this->assertSame('leaverequest', (new LeaveRequest())->getTable());
+        $this->assertSame('feesettings', (new FeeSettings())->getTable());
+    }
+
+    public function test_presensi_bridge_requires_bearer_token_and_executes_parameterized_query(): void
+    {
+        Division::create(['id' => 'd-bridge', 'name' => 'Produksi']);
+
+        config(['kantordonattour.presensi_bridge_secret' => 'secret-bridge-123']);
+
+        $this->postJson('/api/presensi-bridge/query', ['sql' => 'SELECT id, name FROM "Division"'])
+            ->assertStatus(401);
+
+        $this->withHeader('Authorization', 'Bearer secret-bridge-123')
+            ->getJson('/api/presensi-bridge/health')
+            ->assertStatus(200)
+            ->assertJsonPath('ok', true);
+
+        $this->withHeader('Authorization', 'Bearer secret-bridge-123')
+            ->postJson('/api/presensi-bridge/query', [
+                'sql' => 'SELECT id, name FROM "Division" WHERE id = ?',
+                'params' => ['d-bridge'],
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('rows.0.name', 'Produksi');
+    }
 }

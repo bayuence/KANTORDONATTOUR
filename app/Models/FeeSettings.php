@@ -2,11 +2,12 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\UsesPresensiConnection;
 use Illuminate\Database\Eloquent\Model;
 
 class FeeSettings extends Model
 {
-    protected $connection = 'pgsql';
+    use UsesPresensiConnection;
 
     protected $table = 'FeeSettings';
 

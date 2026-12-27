@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\PresensiBridgeController;
 use App\Http\Controllers\Api\PublicCmsController;
 use Illuminate\Support\Facades\Route;
 
@@ -10,4 +11,9 @@ Route::prefix('public')->name('api.public.')->group(function () {
     Route::get('/outlets', [PublicCmsController::class, 'outlets'])->name('outlets');
     Route::get('/promos', [PublicCmsController::class, 'promos'])->name('promos');
     Route::get('/announcements', [PublicCmsController::class, 'announcements'])->name('announcements');
+});
+
+Route::prefix('presensi-bridge')->name('api.presensi-bridge.')->group(function () {
+    Route::get('/health', [PresensiBridgeController::class, 'health'])->name('health');
+    Route::post('/query', [PresensiBridgeController::class, 'query'])->name('query');
 });
