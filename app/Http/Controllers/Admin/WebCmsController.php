@@ -15,6 +15,8 @@ use App\Models\CmsProduct;
 use App\Models\CmsPromo;
 use App\Services\CmsService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Http;
 use Illuminate\View\View;
 
 class WebCmsController extends Controller
@@ -23,9 +25,35 @@ class WebCmsController extends Controller
     {
     }
 
+    public function previewSite(): Response
+    {
+        $url = rtrim(config('kantordonattour.main_website_url', 'https://donattour.com'), '/');
+
+        try {
+            $response = Http::timeout(10)->get($url);
+            $html = $response->body();
+
+            // Inject <base> so relative CSS/JS/images resolve to donattour.com
+            if (stripos($html, '<head>') !== false) {
+                $html = preg_replace('/<head>/i', '<head><base href="' . e($url) . '/">', $html, 1);
+            } else {
+                $html = '<base href="' . e($url) . '/">' . $html;
+            }
+
+            return response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
+        } catch (\Throwable) {
+            return response(
+                '<div style="font-family:sans-serif;padding:40px;text-align:center;color:#52525b;">Gagal memuat preview dari ' . e($url) . '</div>',
+                200,
+                ['Content-Type' => 'text/html; charset=UTF-8']
+            );
+        }
+    }
+
     public function index(): View
     {
         return view('admin.cms.index', [
+            'liveSite' => $this->cmsService->checkLiveWebsiteStatus(),
             'profile' => CmsCompanyProfile::first(),
             'products' => CmsProduct::orderBy('sort_order')->latest()->get(),
             'outlets' => CmsOutlet::orderBy('city')->get(),

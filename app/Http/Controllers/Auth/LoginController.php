@@ -29,6 +29,7 @@ class LoginController extends Controller
             return response()->json([]);
         }
 
+        // Fast local query (<2ms) — no blocking external HTTP call while typing
         $localNames = Admin::where('is_active', true)
             ->whereRaw('LOWER(role) = ?', ['admin'])
             ->whereRaw('LOWER(name) LIKE ?', ["%{$q}%"])
@@ -37,27 +38,13 @@ class LoginController extends Controller
             ->get(['name', 'division_name'])
             ->map(fn ($a) => [
                 'name' => $a->name,
-                'division' => $a->division_name ?: 'Head Office',
+                'division' => $a->division_name ?: 'IT',
             ])
             ->all();
 
         $supabaseNames = $this->supabaseAuth->suggestAdminNames($q);
 
-        $presensiDaily = $this->presensiApi->getDailyReport();
-        $presensiNames = collect($presensiDaily['items'] ?? [])
-            ->filter(function ($item) use ($q) {
-                $role = strtolower((string) ($item['user']['role'] ?? ''));
-                $name = mb_strtolower((string) ($item['user']['name'] ?? ''));
-
-                return $role === 'admin' && str_contains($name, $q);
-            })
-            ->map(fn ($item) => [
-                'name' => (string) $item['user']['name'],
-                'division' => (string) ($item['user']['division']['name'] ?? 'Head Office'),
-            ])
-            ->all();
-
-        $merged = collect(array_merge($supabaseNames, $presensiNames, $localNames))
+        $merged = collect(array_merge($supabaseNames, $localNames))
             ->unique(fn ($item) => mb_strtolower($item['name']))
             ->values()
             ->take(6)
@@ -80,25 +67,7 @@ class LoginController extends Controller
         $name = trim($request->validated('name'));
         $dob = $request->validated('dob');
 
-        // 1. Direct verification against Supabase public."User" table (when on PostgreSQL)
-        $supabaseResult = $this->supabaseAuth->attemptDirectLogin($name, $dob);
-        if ($supabaseResult['status'] === 'forbidden') {
-            return $this->rejectWithMessage($request, $supabaseResult['message']);
-        }
-        if ($supabaseResult['status'] === 'ok') {
-            return $this->loginAndSyncAdmin($supabaseResult['user'], $dob, $request);
-        }
-
-        // 2. Fallback verification against Presensi API
-        $apiResult = $this->presensiApi->attemptLogin($name, $dob);
-        if ($apiResult['status'] === 'forbidden') {
-            return $this->rejectWithMessage($request, $apiResult['message']);
-        }
-        if ($apiResult['status'] === 'ok') {
-            return $this->loginAndSyncAdmin($apiResult['user'], $dob, $request);
-        }
-
-        // 3. Fallback verification against local admins table (kantor.admins)
+        // 1. Fast-path: check local admins table first (<5ms)
         $localAdmin = Admin::whereRaw('LOWER(name) = ?', [mb_strtolower($name)])
             ->whereDate('dob', $dob)
             ->first();
@@ -117,6 +86,24 @@ class LoginController extends Controller
             $request->session()->regenerate();
 
             return redirect()->intended(route('admin.dashboard'));
+        }
+
+        // 2. Direct verification against Supabase public."User" table (when on PostgreSQL)
+        $supabaseResult = $this->supabaseAuth->attemptDirectLogin($name, $dob);
+        if ($supabaseResult['status'] === 'forbidden') {
+            return $this->rejectWithMessage($request, $supabaseResult['message']);
+        }
+        if ($supabaseResult['status'] === 'ok') {
+            return $this->loginAndSyncAdmin($supabaseResult['user'], $dob, $request);
+        }
+
+        // 3. Fallback verification against Presensi API (for first-time admin sync)
+        $apiResult = $this->presensiApi->attemptLogin($name, $dob);
+        if ($apiResult['status'] === 'forbidden') {
+            return $this->rejectWithMessage($request, $apiResult['message']);
+        }
+        if ($apiResult['status'] === 'ok') {
+            return $this->loginAndSyncAdmin($apiResult['user'], $dob, $request);
         }
 
         return $this->rejectWithMessage(
@@ -142,7 +129,7 @@ class LoginController extends Controller
                 'external_id' => $userData['external_id'] ?? null,
                 'dob' => $dob,
                 'role' => 'admin',
-                'division_name' => $userData['division_name'] ?? 'Head Office',
+                'division_name' => $userData['division_name'] ?? 'IT',
                 'photo_url' => $userData['photo_url'] ?? null,
                 'is_active' => true,
                 'last_login_at' => now(),

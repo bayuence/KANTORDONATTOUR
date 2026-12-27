@@ -90,7 +90,7 @@ CREATE TABLE IF NOT EXISTS `admins` (
   `dob` DATE NOT NULL,
   `role` VARCHAR(32) NOT NULL DEFAULT 'admin',
   `division_name` VARCHAR(255) NULL DEFAULT NULL,
-  `photo_url` VARCHAR(255) NULL DEFAULT NULL,
+  `photo_url` LONGTEXT NULL DEFAULT NULL,
   `is_active` TINYINT(1) NOT NULL DEFAULT 1,
   `last_login_at` TIMESTAMP NULL DEFAULT NULL,
   `remember_token` VARCHAR(100) NULL DEFAULT NULL,

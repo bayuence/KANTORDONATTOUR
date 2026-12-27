@@ -4,6 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Masuk — Donattour Kantor</title>
+    <meta name="theme-color" content="#18181b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <link rel="apple-touch-icon" href="{{ asset('logoDONATTOUR.PNG') }}">
     <link rel="icon" href="{{ asset('logoDONATTOUR.PNG') }}" type="image/png">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -186,6 +190,12 @@
             monthSelect.addEventListener('change', function () {
                 yearInput.focus();
             });
+
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register('/sw.js').catch(() => {});
+                });
+            }
         })();
     </script>
 </body>

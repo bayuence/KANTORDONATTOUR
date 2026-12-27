@@ -47,7 +47,7 @@
 <!-- Outlet Evaluation & Input Manual -->
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
     <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-        <h2 class="text-sm font-bold text-slate-900 mb-3">Evaluasi Target Outlet ({{ $selectedMonth }})</h2>
+        <h2 class="text-sm font-bold text-slate-900 mb-3">Evaluasi Target Outlet ({{ \App\Support\DateId::bulan($selectedMonth) }})</h2>
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
                 <thead class="text-slate-500 border-b border-slate-200">
@@ -113,7 +113,7 @@
 
 <!-- Top Products -->
 <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-    <h2 class="text-sm font-bold text-slate-900 mb-3">Produk Terlaris ({{ $selectedMonth }})</h2>
+    <h2 class="text-sm font-bold text-slate-900 mb-3">Produk Terlaris ({{ \App\Support\DateId::bulan($selectedMonth) }})</h2>
     <div class="overflow-x-auto">
         <table class="w-full text-left text-xs">
             <thead class="text-slate-500 border-b border-slate-200">

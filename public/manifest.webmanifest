@@ -1,0 +1,26 @@
+{
+  "name": "KANTOR DONATTOUR",
+  "short_name": "KANTOR DONATTOUR",
+  "description": "Pusat kendali, evaluasi, dan manajemen sub-bisnis Donattour",
+  "start_url": "/kantor/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8fafc",
+  "theme_color": "#18181b",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/logoDONATTOUR.PNG",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/logoDONATTOUR.PNG",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

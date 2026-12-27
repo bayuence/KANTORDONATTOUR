@@ -19,16 +19,14 @@ class PresensiMonitorController extends Controller
         $month = $request->string('month')->toString() ?: now()->format('Y-m');
         $fresh = $request->boolean('refresh');
 
-        $daily = $this->presensiApi->getDailyReport($date, $fresh);
-        $monthly = $this->presensiApi->getMonthlyDetail($month);
-        $leaves = $this->presensiApi->getLeaveRequests();
-        $konten = $this->presensiApi->getKontenRekap($month);
+        $bundle = $this->presensiApi->getMonitoringBundle($date, $month, $fresh);
+        $daily = $bundle['daily'];
 
         return view('admin.presensi.index', [
             'daily' => $daily,
-            'monthly' => $monthly,
-            'leaves' => $leaves,
-            'konten' => $konten,
+            'monthly' => $bundle['monthly'],
+            'leaves' => $bundle['leaves'],
+            'konten' => $bundle['konten'],
             'selectedDate' => $date ?? ($daily['date'] ?? now()->format('Y-m-d')),
             'selectedMonth' => $month,
         ]);

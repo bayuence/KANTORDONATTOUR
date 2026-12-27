@@ -7,10 +7,43 @@ use App\Models\CmsCompanyProfile;
 use App\Models\CmsOutlet;
 use App\Models\CmsProduct;
 use App\Models\CmsPromo;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 class CmsService
 {
+    public function checkLiveWebsiteStatus(): array
+    {
+        $url = config('kantordonattour.main_website_url', 'https://donattour.com');
+
+        return Cache::remember('cms.live_site_status', 300, function () use ($url) {
+            $start = microtime(true);
+            try {
+                $response = Http::connectTimeout(2)->timeout(4)->get($url);
+                $ms = (int) round((microtime(true) - $start) * 1000);
+                $html = $response->body();
+                preg_match('/<title>(.*?)<\/title>/is', $html, $matches);
+                $title = isset($matches[1]) ? html_entity_decode(trim($matches[1])) : 'Donattour';
+
+                return [
+                    'online' => $response->successful(),
+                    'status_code' => $response->status(),
+                    'latency_ms' => $ms,
+                    'title' => $title,
+                    'url' => $url,
+                ];
+            } catch (\Throwable) {
+                return [
+                    'online' => false,
+                    'status_code' => 0,
+                    'latency_ms' => 0,
+                    'title' => 'Tidak dapat menjangkau ' . $url,
+                    'url' => $url,
+                ];
+            }
+        });
+    }
     public function getWebStatusSummary(): array
     {
         $profile = CmsCompanyProfile::first();

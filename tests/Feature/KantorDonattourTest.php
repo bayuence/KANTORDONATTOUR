@@ -23,7 +23,7 @@ class KantorDonattourTest extends TestCase
 
     public function test_guest_is_redirected_to_login(): void
     {
-        $this->get('/admin/dashboard')->assertRedirect('/login');
+        $this->get('/kantor/dashboard')->assertRedirect('/login');
     }
 
     public function test_seeded_admin_can_login_with_name_and_dob(): void
@@ -43,9 +43,9 @@ class KantorDonattourTest extends TestCase
             'dob' => '1995-01-01',
         ]);
 
-        $response->assertRedirect('/admin/dashboard');
+        $response->assertRedirect('/kantor/dashboard');
         $this->assertAuthenticated();
-        $this->get('/admin/dashboard')->assertStatus(200)->assertSee('Executive Overview');
+        $this->get('/kantor/dashboard')->assertStatus(200)->assertSee('Executive Overview');
     }
 
     public function test_non_admin_employee_from_presensi_api_is_rejected_with_exact_message(): void
@@ -93,7 +93,7 @@ class KantorDonattourTest extends TestCase
         ]);
 
         $this->actingAs($employee)
-            ->get('/admin/dashboard')
+            ->get('/kantor/dashboard')
             ->assertRedirect('/login');
     }
 
@@ -123,7 +123,7 @@ class KantorDonattourTest extends TestCase
         $file = UploadedFile::fake()->create('laporan-keuangan.pdf', 120, 'application/pdf');
 
         $this->actingAs($admin)
-            ->post('/admin/documents/upload', [
+            ->post('/kantor/dokumen/upload', [
                 'folder_id' => $folder->id,
                 'file' => $file,
             ])
@@ -170,7 +170,7 @@ class KantorDonattourTest extends TestCase
         $this->post('/login', [
             'name' => 'superadmin_supabase',
             'dob' => '1990-02-02',
-        ])->assertRedirect('/admin/dashboard');
+        ])->assertRedirect('/kantor/dashboard');
 
         $this->assertDatabaseHas('admins', [
             'external_id' => 'supa-uuid-1',
@@ -203,8 +203,37 @@ class KantorDonattourTest extends TestCase
             'dob_day' => '1',
             'dob_month' => '1',
             'dob_year' => '1995',
-        ])->assertRedirect('/admin/dashboard');
+        ])->assertRedirect('/kantor/dashboard');
 
         $this->assertAuthenticated();
+    }
+
+    public function test_admin_user_crud_works_end_to_end(): void
+    {
+        $admin = Admin::where('name', 'ence')->firstOrFail();
+
+        $this->actingAs($admin)->post('/kantor/akun', [
+            'name' => 'admin_baru',
+            'dob' => '1997-04-12',
+            'division_name' => 'Finance',
+        ])->assertRedirect();
+
+        $created = Admin::where('name', 'admin_baru')->firstOrFail();
+
+        $this->actingAs($admin)->put("/kantor/akun/{$created->id}", [
+            'name' => 'admin_updated',
+            'dob' => '1997-04-15',
+            'division_name' => 'Operasional',
+            'is_active' => 1,
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('admins', [
+            'id' => $created->id,
+            'name' => 'admin_updated',
+            'division_name' => 'Operasional',
+        ]);
+
+        $this->actingAs($admin)->delete("/kantor/akun/{$created->id}")->assertRedirect();
+        $this->assertDatabaseMissing('admins', ['id' => $created->id]);
     }
 }

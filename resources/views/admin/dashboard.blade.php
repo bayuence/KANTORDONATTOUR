@@ -172,7 +172,7 @@
                         <span class="uppercase font-semibold text-amber-700">{{ $log->action }}</span>
                         <div class="text-slate-600 truncate mt-0.5">{{ $log->file_name }}</div>
                     </div>
-                    <span class="text-[11px] text-slate-400 shrink-0 ml-2">{{ $log->created_at?->diffForHumans() }}</span>
+                    <span class="text-[11px] text-slate-400 shrink-0 ml-2">{{ \App\Support\DateId::tanggalJam($log->created_at) }}</span>
                 </div>
             @empty
                 <div class="py-6 text-center text-xs text-slate-400">Belum ada aktivitas unggah/unduh dokumen.</div>

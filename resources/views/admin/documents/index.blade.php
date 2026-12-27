@@ -138,7 +138,7 @@
                         <span class="uppercase text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">{{ $log->action }}</span>
                     </div>
                     <div class="text-slate-600 truncate mt-0.5">{{ $log->file_name }}</div>
-                    <div class="text-[10px] text-slate-400 mt-0.5">{{ $log->created_at?->format('d M Y H:i') }}</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">{{ \App\Support\DateId::tanggalJam($log->created_at) }}</div>
                 </div>
             @empty
                 <div class="text-xs text-slate-400">Belum ada log aktivitas.</div>
