@@ -5,16 +5,54 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreAdminUserRequest;
 use App\Models\Admin;
+use App\Services\PresensiApiService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class AdminUserController extends Controller
 {
-    public function index(): View
+    public function __construct(private readonly PresensiApiService $presensiApi)
     {
+    }
+
+    public function index(Request $request): View
+    {
+        $search = trim($request->string('q')->toString());
+        $divisionFilter = trim($request->string('division')->toString());
+
+        $presensiDaily = $this->presensiApi->getDailyReport();
+        $allEmployees = collect($presensiDaily['items'] ?? [])
+            ->map(function ($item) {
+                $user = $item['user'] ?? [];
+                return [
+                    'id' => $user['id'] ?? null,
+                    'name' => $user['name'] ?? '-',
+                    'role' => strtoupper((string) ($user['role'] ?? 'EMPLOYEE')),
+                    'division' => $user['division']['name'] ?? 'Tanpa Divisi',
+                    'photo' => $user['photo'] ?? null,
+                    'present_today' => !empty($item['inRecord']),
+                ];
+            })
+            ->sortBy('name')
+            ->values();
+
+        $divisions = $allEmployees->pluck('division')->unique()->sort()->values();
+
+        $employees = $allEmployees->filter(function ($emp) use ($search, $divisionFilter) {
+            $matchSearch = $search === '' || str_contains(mb_strtolower($emp['name']), mb_strtolower($search));
+            $matchDiv = $divisionFilter === '' || $emp['division'] === $divisionFilter;
+            return $matchSearch && $matchDiv;
+        })->values();
+
         return view('admin.users.index', [
             'admins' => Admin::orderBy('name')->get(),
+            'employees' => $employees,
+            'totalEmployees' => $allEmployees->count(),
+            'divisions' => $divisions,
+            'search' => $search,
+            'selectedDivision' => $divisionFilter,
+            'presensiOnline' => $presensiDaily['ok'] ?? false,
         ]);
     }
 
@@ -25,7 +63,7 @@ class AdminUserController extends Controller
             'name' => $data['name'],
             'dob' => $data['dob'],
             'role' => 'admin',
-            'division_name' => $data['division_name'] ?? 'Head Office',
+            'division_name' => $data['division_name'] ?? 'IT',
             'is_active' => (bool) ($data['is_active'] ?? true),
         ]);
 
