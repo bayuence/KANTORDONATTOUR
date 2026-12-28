@@ -31,6 +31,7 @@ class KontenRecord extends Model
         'feeFyp',
         'totalFee',
         'catatan',
+        'createdAt',
     ];
 
     protected function casts(): array

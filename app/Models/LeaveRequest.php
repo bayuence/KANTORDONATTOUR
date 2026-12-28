@@ -27,9 +27,11 @@ class LeaveRequest extends Model
         'reason',
         'photo',
         'status',
+        'adminNote',
         'type',
         'approvedBy',
         'createdAt',
+        'updatedAt',
     ];
 
     protected function casts(): array

@@ -24,6 +24,7 @@ class Location extends Model
         'latitude',
         'longitude',
         'radius',
+        'createdAt',
     ];
 
     protected function casts(): array

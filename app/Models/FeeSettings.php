@@ -23,6 +23,7 @@ class FeeSettings extends Model
         'feeFoto',
         'fypRatePerView',
         'fypMinViews',
+        'updatedAt',
     ];
 
     protected function casts(): array

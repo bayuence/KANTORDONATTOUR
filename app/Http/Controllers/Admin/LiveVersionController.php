@@ -32,7 +32,7 @@ class LiveVersionController extends Controller
         }
 
         $connName = (string) config('kantordonattour.presensi_db_connection', 'pgsql');
-        $ttl = $connName === 'pgsql' ? 30 : 4;
+        $ttl = in_array($connName, ['pgsql', 'presensi_bridge'], true) ? 30 : 4;
 
         $parts['presensi'] = Cache::remember("kantor:live_version:{$connName}", $ttl, function () use ($connName) {
             try {

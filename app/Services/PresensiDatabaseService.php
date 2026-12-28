@@ -24,11 +24,16 @@ class PresensiDatabaseService
         }
 
         $connName = (string) config('kantordonattour.presensi_db_connection', 'pgsql');
-        $ttl = $connName === 'pgsql' ? 60 : 10;
+        $isRemote = in_array($connName, ['pgsql', 'presensi_bridge'], true);
+        $ttl = $isRemote ? 60 : 10;
 
         $cached = Cache::get($key);
         if (is_array($cached) && !empty($cached['ok'])) {
             return $cached;
+        }
+
+        if ($connName === 'presensi_bridge' && function_exists('set_time_limit')) {
+            @set_time_limit(120);
         }
 
         $result = $callback();

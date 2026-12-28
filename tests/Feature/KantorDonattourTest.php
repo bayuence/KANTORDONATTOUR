@@ -47,6 +47,7 @@ class KantorDonattourTest extends TestCase
             $table->text('photo')->nullable();
             $table->string('divisionId')->nullable();
             $table->timestamp('createdAt')->nullable();
+            $table->timestamp('updatedAt')->nullable();
         });
     }
 

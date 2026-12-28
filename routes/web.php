@@ -5,6 +5,15 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DocumentController;
 use App\Http\Controllers\Admin\KasirMonitorController;
 use App\Http\Controllers\Admin\LiveVersionController;
+use App\Http\Controllers\Admin\Presensi\FotoPresensiController;
+use App\Http\Controllers\Admin\Presensi\IzinController;
+use App\Http\Controllers\Admin\Presensi\JadwalController;
+use App\Http\Controllers\Admin\Presensi\KontenController;
+use App\Http\Controllers\Admin\Presensi\LaporanHarianController;
+use App\Http\Controllers\Admin\Presensi\LemburController;
+use App\Http\Controllers\Admin\Presensi\MasterDataController;
+use App\Http\Controllers\Admin\Presensi\RekapBulananController;
+use App\Http\Controllers\Admin\Presensi\SuntikPresensiController;
 use App\Http\Controllers\Admin\PresensiMonitorController;
 use App\Http\Controllers\Admin\WebCmsController;
 use App\Http\Controllers\Api\PresensiBridgeController;
@@ -47,9 +56,54 @@ Route::middleware(['auth', 'admin'])
         Route::post('/website/announcements', [WebCmsController::class, 'storeAnnouncement'])->name('cms.announcements.store');
         Route::delete('/website/announcements/{announcement}', [WebCmsController::class, 'destroyAnnouncement'])->name('cms.announcements.destroy');
 
-        // Presensi Monitoring
-        Route::get('/presensi', [PresensiMonitorController::class, 'index'])->name('presensi.index');
-        Route::get('/presensi/foto/{type}/{id}', [PresensiMonitorController::class, 'photo'])->name('presensi.photo');
+        // Kehadiran & Presensi (10 Sub-Menu Admin)
+        Route::prefix('presensi')->name('presensi.')->group(function () {
+            Route::get('/', [PresensiMonitorController::class, 'index'])->name('index');
+            Route::get('/foto/{type}/{id}', [PresensiMonitorController::class, 'photo'])
+                ->whereIn('type', ['attendance', 'leave'])
+                ->name('photo');
+
+            Route::get('/suntik', [SuntikPresensiController::class, 'index'])->name('suntik');
+            Route::post('/suntik', [SuntikPresensiController::class, 'store'])->name('suntik.store');
+
+            Route::get('/laporan-harian', [LaporanHarianController::class, 'index'])->name('laporan-harian');
+
+            Route::get('/rekap-bulanan', [RekapBulananController::class, 'index'])->name('rekap-bulanan');
+            Route::get('/rekap-bulanan/export', [RekapBulananController::class, 'export'])->name('rekap-bulanan.export');
+
+            Route::get('/jadwal', [JadwalController::class, 'index'])->name('jadwal');
+            Route::post('/jadwal', [JadwalController::class, 'store'])->name('jadwal.store');
+            Route::delete('/jadwal/{id}', [JadwalController::class, 'destroy'])->name('jadwal.destroy');
+            Route::patch('/jadwal/tukar/{id}', [JadwalController::class, 'updateChangeRequest'])->name('jadwal.tukar.update');
+
+            Route::get('/izin', [IzinController::class, 'index'])->name('izin');
+            Route::patch('/izin/{id}', [IzinController::class, 'updateStatus'])->name('izin.update');
+
+            Route::get('/lembur', [LemburController::class, 'index'])->name('lembur');
+            Route::post('/lembur', [LemburController::class, 'store'])->name('lembur.store');
+            Route::patch('/lembur/{id}', [LemburController::class, 'updateStatus'])->name('lembur.update');
+            Route::delete('/lembur/{id}', [LemburController::class, 'destroy'])->name('lembur.destroy');
+
+            Route::get('/foto', [FotoPresensiController::class, 'index'])->name('foto.index');
+            Route::post('/foto/cleanup', [FotoPresensiController::class, 'cleanup'])->name('foto.cleanup');
+
+            Route::get('/konten', [KontenController::class, 'index'])->name('konten');
+            Route::post('/konten', [KontenController::class, 'store'])->name('konten.store');
+            Route::patch('/konten/{id}/fyp', [KontenController::class, 'verifyFyp'])->name('konten.fyp');
+            Route::delete('/konten/{id}', [KontenController::class, 'destroy'])->name('konten.destroy');
+            Route::put('/konten/settings', [KontenController::class, 'updateSettings'])->name('konten.settings');
+
+            Route::get('/master', [MasterDataController::class, 'index'])->name('master');
+            Route::post('/master/divisions', [MasterDataController::class, 'storeDivision'])->name('master.divisions.store');
+            Route::put('/master/divisions/{id}', [MasterDataController::class, 'updateDivision'])->name('master.divisions.update');
+            Route::delete('/master/divisions/{id}', [MasterDataController::class, 'destroyDivision'])->name('master.divisions.destroy');
+            Route::post('/master/locations', [MasterDataController::class, 'storeLocation'])->name('master.locations.store');
+            Route::put('/master/locations/{id}', [MasterDataController::class, 'updateLocation'])->name('master.locations.update');
+            Route::delete('/master/locations/{id}', [MasterDataController::class, 'destroyLocation'])->name('master.locations.destroy');
+            Route::post('/master/shifts', [MasterDataController::class, 'storeShift'])->name('master.shifts.store');
+            Route::put('/master/shifts/{id}', [MasterDataController::class, 'updateShift'])->name('master.shifts.update');
+            Route::delete('/master/shifts/{id}', [MasterDataController::class, 'destroyShift'])->name('master.shifts.destroy');
+        });
 
         // Sub-Bisnis Placeholder (Donattour, Serba Baking & Ayam Goreng Bawang Putih)
         Route::get('/bisnis/{unit}', function (string $unit) {

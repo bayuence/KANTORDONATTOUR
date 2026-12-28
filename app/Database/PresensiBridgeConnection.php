@@ -51,6 +51,10 @@ class PresensiBridgeConnection extends MySqlConnection
 
     private function postBridge(string $sql, array $bindings, string $mode): array
     {
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(120);
+        }
+
         $url = rtrim((string) ($this->getConfig('url') ?: config('database.connections.presensi_bridge.url')), '/');
         $secret = (string) ($this->getConfig('secret') ?: config('database.connections.presensi_bridge.secret') ?: config('kantordonattour.presensi_bridge_secret'));
 

@@ -27,6 +27,7 @@ class Overtime extends Model
         'durationMinutes',
         'checkOutTime',
         'shiftCheckOut',
+        'createdAt',
     ];
 
     protected function casts(): array

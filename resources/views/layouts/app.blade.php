@@ -57,10 +57,40 @@
                 Donattour
             </a>
 
-            <a href="{{ route('admin.presensi.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('admin.presensi.*') ? 'bg-white text-zinc-900 font-semibold shadow-xs ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}">
-                <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.presensi.*') ? 'text-zinc-900' : 'text-zinc-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                Kehadiran
-            </a>
+            <div class="space-y-1">
+                <button
+                    type="button"
+                    onclick="toggleSidebarSubmenu('kehadiran-submenu', 'kehadiran-submenu-arrow')"
+                    class="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl transition cursor-pointer {{ request()->routeIs('admin.presensi.*') ? 'bg-white text-zinc-900 font-semibold shadow-xs ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}"
+                >
+                    <span class="flex items-center gap-3">
+                        <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.presensi.*') ? 'text-zinc-900' : 'text-zinc-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span>Kehadiran</span>
+                    </span>
+                    <svg id="kehadiran-submenu-arrow" class="w-3.5 h-3.5 text-zinc-400 transition-transform {{ request()->routeIs('admin.presensi.*') ? 'rotate-180' : '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div id="kehadiran-submenu" class="pl-8 space-y-1 {{ request()->routeIs('admin.presensi.*') ? '' : 'hidden' }}">
+                    @php
+                        $kehadiranSubs = [
+                            'admin.presensi.index' => 'Ringkasan Kehadiran',
+                            'admin.presensi.suntik' => 'Suntik Presensi',
+                            'admin.presensi.laporan-harian' => 'Laporan Harian',
+                            'admin.presensi.rekap-bulanan' => 'Rekap Bulanan',
+                            'admin.presensi.jadwal' => 'Jadwal & Tukar Shift',
+                            'admin.presensi.izin' => 'Persetujuan Izin & Sakit',
+                            'admin.presensi.lembur' => 'Manajemen Lembur',
+                            'admin.presensi.foto.index' => 'Foto & Pembersihan',
+                            'admin.presensi.konten' => 'Konten & FYP',
+                            'admin.presensi.master' => 'Master Data',
+                        ];
+                    @endphp
+                    @foreach($kehadiranSubs as $routeName => $label)
+                        <a href="{{ route($routeName) }}" class="block px-3 py-1.5 rounded-lg text-xs transition {{ request()->routeIs($routeName) ? 'bg-zinc-900 text-white font-semibold' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}">
+                            {{ $label }}
+                        </a>
+                    @endforeach
+                </div>
+            </div>
 
             <a href="{{ route('admin.bisnis.unit', 'serba-baking') }}" class="flex items-center gap-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('admin.bisnis.unit') && request()->route('unit') === 'serba-baking' ? 'bg-white text-zinc-900 font-semibold shadow-xs ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}">
                 <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.bisnis.unit') && request()->route('unit') === 'serba-baking' ? 'text-zinc-900' : 'text-zinc-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/></svg>

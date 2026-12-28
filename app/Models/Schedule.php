@@ -23,6 +23,7 @@ class Schedule extends Model
         'userId',
         'shiftId',
         'date',
+        'createdAt',
     ];
 
     public function user(): BelongsTo
