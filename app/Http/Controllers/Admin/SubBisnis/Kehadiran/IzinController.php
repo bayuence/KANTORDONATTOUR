@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Admin\Presensi;
+namespace App\Http\Controllers\Admin\SubBisnis\Kehadiran;
 
 use App\Http\Controllers\Controller;
 use App\Models\LeaveRequest;
@@ -30,7 +30,7 @@ class IzinController extends Controller
 
         $leaves = $query->limit(150)->get();
 
-        return view('admin.presensi.izin', [
+        return view('admin.sub-bisnis.kehadiran.izin', [
             'leaves' => $leaves,
             'statusFilter' => $statusFilter,
             'monthFilter' => $monthFilter,

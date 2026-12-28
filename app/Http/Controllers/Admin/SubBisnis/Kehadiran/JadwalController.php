@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Admin\Presensi;
+namespace App\Http\Controllers\Admin\SubBisnis\Kehadiran;
 
 use App\Http\Controllers\Controller;
 use App\Models\PresensiUser;
@@ -39,7 +39,7 @@ class JadwalController extends Controller
             ->limit(100)
             ->get();
 
-        return view('admin.presensi.jadwal', [
+        return view('admin.sub-bisnis.kehadiran.jadwal', [
             'users' => $users,
             'shifts' => $shifts,
             'schedules' => $schedules,

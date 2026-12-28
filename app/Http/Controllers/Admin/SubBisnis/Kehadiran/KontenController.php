@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Admin\Presensi;
+namespace App\Http\Controllers\Admin\SubBisnis\Kehadiran;
 
 use App\Http\Controllers\Controller;
 use App\Models\FeeSettings;
@@ -38,7 +38,7 @@ class KontenController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'divisionId']);
 
-        return view('admin.presensi.konten', [
+        return view('admin.sub-bisnis.kehadiran.konten', [
             'selectedMonth' => $month,
             'settings' => $settings,
             'rekapUsers' => $rekap['data']['data'] ?? [],

@@ -164,6 +164,7 @@ class PresensiAdminSubmenusTest extends TestCase
             '/kantor/presensi/foto',
             '/kantor/presensi/konten',
             '/kantor/presensi/master',
+            '/kantor/presensi/laporkan-kehadiran-kantor',
         ];
 
         foreach ($routes as $url) {
@@ -232,5 +233,62 @@ class PresensiAdminSubmenusTest extends TestCase
 
         $rec = KontenRecord::firstOrFail();
         $this->assertSame(70000, $rec->totalFee);
+    }
+
+    public function test_laporkan_kehadiran_kantor_and_terima_laporan_workflow(): void
+    {
+        Division::create(['id' => 'd1', 'name' => 'Kasir']);
+        PresensiUser::create(['id' => 'u1', 'name' => 'Cahyani', 'role' => 'employee', 'divisionId' => 'd1']);
+        LeaveRequest::create([
+            'id' => 'lv-sakit',
+            'userId' => 'u1',
+            'requestDate' => '2026-12-28',
+            'type' => 'sakit',
+            'reason' => 'Demam tinggi',
+            'photo' => 'data:image/jpeg;base64,ABC',
+            'status' => 'approved',
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get('/kantor/presensi/laporkan-kehadiran-kantor?start_date=2026-12-01&end_date=2026-12-28')
+            ->assertOk()
+            ->assertSee('Demam tinggi');
+
+        $this->actingAs($this->admin)
+            ->get('/kantor/terima-laporan/kehadiran')
+            ->assertOk();
+
+        $this->actingAs($this->admin)
+            ->post('/kantor/presensi/laporkan-kehadiran-kantor', [
+                'start_date' => '2026-12-01',
+                'end_date' => '2026-12-28',
+                'notes' => 'Rekap kehadiran 1-28 Desember',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseCount('kantor_reports', 1);
+
+        $report = \App\Models\KantorReport::firstOrFail();
+        $this->assertSame('pending', $report->status);
+        $this->assertNotEmpty($report->payload['leave_rows'] ?? []);
+        $this->assertSame('Demam tinggi', $report->payload['leave_rows'][0]['keterangan']);
+        $this->assertTrue($report->payload['leave_rows'][0]['has_photo']);
+
+        $this->actingAs($this->admin)
+            ->get("/kantor/terima-laporan/kehadiran/{$report->id}")
+            ->assertOk()
+            ->assertSee('Demam tinggi')
+            ->assertSee('Lihat Foto Bukti');
+
+        $this->actingAs($this->admin)
+            ->post("/kantor/terima-laporan/kehadiran/{$report->id}/receive", [
+                'receipt_note' => 'Sudah dicek',
+            ])
+            ->assertRedirect();
+
+        $report->refresh();
+        $this->assertSame('received', $report->status);
+        $this->assertSame('ence', $report->received_by);
+        $this->assertSame('Sudah dicek', $report->receipt_note);
     }
 }

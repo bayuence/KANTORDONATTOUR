@@ -12,8 +12,29 @@
     <link rel="apple-touch-icon" href="{{ asset('logoDONATTOUR.PNG') }}">
     <link rel="icon" href="{{ asset('logoDONATTOUR.PNG') }}" type="image/png">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        @media print {
+            aside, #sidebar, #sidebar-backdrop, header, .no-print {
+                display: none !important;
+            }
+            body, html, #app-shell {
+                background: #fff !important;
+                height: auto !important;
+                display: block !important;
+            }
+            main {
+                padding: 0 !important;
+                margin: 0 !important;
+                max-width: 100% !important;
+            }
+            .overflow-x-auto {
+                overflow: visible !important;
+            }
+        }
+    </style>
 </head>
 <body class="h-full text-zinc-800 antialiased">
+<div id="spa-progress-bar" class="fixed top-0 left-0 right-0 h-0.5 bg-zinc-900 z-[9999] origin-left scale-x-0 opacity-0 transition-all duration-200 pointer-events-none"></div>
 <div class="min-h-full flex" id="app-shell">
     <!-- Mobile Sidebar Backdrop -->
     <div id="sidebar-backdrop" class="fixed inset-0 z-30 bg-zinc-900/30 backdrop-blur-xs hidden lg:hidden" onclick="toggleSidebar(false)"></div>
@@ -82,6 +103,7 @@
                             'admin.presensi.foto.index' => 'Foto & Pembersihan',
                             'admin.presensi.konten' => 'Konten & FYP',
                             'admin.presensi.master' => 'Master Data',
+                            'admin.presensi.laporkan-kehadiran-kantor' => 'Laporkan Kantor',
                         ];
                     @endphp
                     @foreach($kehadiranSubs as $routeName => $label)
@@ -133,6 +155,25 @@
 
             <div class="px-3 pt-5 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Kantor &amp; Tata Kelola</div>
 
+            <div class="space-y-1">
+                <button
+                    type="button"
+                    onclick="toggleSidebarSubmenu('terima-laporan-submenu', 'terima-laporan-submenu-arrow')"
+                    class="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl transition cursor-pointer {{ request()->routeIs('admin.terima-laporan.*') ? 'bg-white text-zinc-900 font-semibold shadow-xs ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}"
+                >
+                    <span class="flex items-center gap-3">
+                        <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.terima-laporan.*') ? 'text-zinc-900' : 'text-zinc-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/></svg>
+                        <span>Terima Laporan</span>
+                    </span>
+                    <svg id="terima-laporan-submenu-arrow" class="w-3.5 h-3.5 text-zinc-400 transition-transform {{ request()->routeIs('admin.terima-laporan.*') ? 'rotate-180' : '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div id="terima-laporan-submenu" class="pl-8 space-y-1 {{ request()->routeIs('admin.terima-laporan.*') ? '' : 'hidden' }}">
+                    <a href="{{ route('admin.terima-laporan.kehadiran') }}" class="block px-3 py-1.5 rounded-lg text-xs transition {{ request()->routeIs('admin.terima-laporan.kehadiran') ? 'bg-zinc-900 text-white font-semibold' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}">
+                        Laporan Kehadiran
+                    </a>
+                </div>
+            </div>
+
             <a href="{{ route('admin.documents.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('admin.documents.*') ? 'bg-white text-zinc-900 font-semibold shadow-xs ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}">
                 <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.documents.*') ? 'text-zinc-900' : 'text-zinc-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
                 File &amp; Dokumen Kantor
@@ -174,9 +215,9 @@
                     <nav class="flex items-center gap-1.5 text-[11px] text-zinc-400">
                         <a href="{{ route('admin.dashboard') }}" class="hover:text-zinc-700">Kantor</a>
                         <span>/</span>
-                        <span class="text-zinc-600 font-medium truncate">@yield('breadcrumb', 'Dashboard')</span>
+                        <span id="topbar-breadcrumb" class="text-zinc-600 font-medium truncate">@yield('breadcrumb', 'Dashboard')</span>
                     </nav>
-                    <h1 class="text-base sm:text-[17px] font-bold tracking-tight text-zinc-900 truncate">@yield('page_title', 'Executive Overview')</h1>
+                    <h1 id="topbar-page-title" class="text-base sm:text-[17px] font-bold tracking-tight text-zinc-900 truncate">@yield('page_title', 'Executive Overview')</h1>
                 </div>
             </div>
 
@@ -498,7 +539,185 @@
 
         scheduleNext();
     })();
+
+    // Smooth SPA / PJAX Navigation (menghilangkan layar putih saat pindah menu di PWA & browser)
+    (function () {
+        const progressEl = document.getElementById('spa-progress-bar');
+        let navController = null;
+        const prefetchCache = new Map(); // url -> { html, ts }
+        const PREFETCH_TTL_MS = 10000;
+
+        function isSpaEligible(link) {
+            if (!link || !link.href) return false;
+            if (link.hasAttribute('download') || link.hasAttribute('data-no-spa')) return false;
+            const target = link.getAttribute('target');
+            if (target && target !== '_self') return false;
+            try {
+                const u = new URL(link.href, window.location.origin);
+                if (u.origin !== window.location.origin) return false;
+                if (!u.pathname.startsWith('/kantor')) return false;
+                if (u.pathname.startsWith('/kantor/presensi/foto/')) return false;
+                if (u.pathname.includes('/export') || u.pathname.includes('/download')) return false;
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+
+        function setProgress(active) {
+            if (!progressEl) return;
+            if (active) {
+                progressEl.style.opacity = '1';
+                progressEl.style.transform = 'scaleX(0.65)';
+            } else {
+                progressEl.style.transform = 'scaleX(1)';
+                setTimeout(() => {
+                    progressEl.style.opacity = '0';
+                    setTimeout(() => { progressEl.style.transform = 'scaleX(0)'; }, 180);
+                }, 120);
+            }
+        }
+
+        function executeScripts(container) {
+            if (!container) return;
+            container.querySelectorAll('script').forEach(oldScript => {
+                const newScript = document.createElement('script');
+                Array.from(oldScript.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value));
+                newScript.textContent = oldScript.textContent;
+                oldScript.replaceWith(newScript);
+            });
+        }
+
+        async function navigateTo(url, pushState = true) {
+            const mainEl = document.getElementById('app-live-main');
+            if (!mainEl) {
+                window.location.href = url;
+                return;
+            }
+
+            if (navController) {
+                navController.abort();
+            }
+            navController = new AbortController();
+
+            // Close mobile sidebar immediately on tap
+            if (window.innerWidth < 1024 && typeof window.toggleSidebar === 'function') {
+                window.toggleSidebar(false);
+            }
+
+            setProgress(true);
+            mainEl.style.transition = 'opacity 120ms ease';
+            mainEl.style.opacity = '0.55';
+
+            try {
+                let html = null;
+                const cached = prefetchCache.get(url);
+                if (cached && (Date.now() - cached.ts) < PREFETCH_TTL_MS) {
+                    html = cached.html;
+                    prefetchCache.delete(url);
+                } else {
+                    const res = await fetch(url, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        signal: navController.signal,
+                    });
+                    if (res.redirected && res.url.includes('/login')) {
+                        window.location.href = res.url;
+                        return;
+                    }
+                    if (!res.ok) {
+                        window.location.href = url;
+                        return;
+                    }
+                    html = await res.text();
+                }
+
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const nextMain = doc.getElementById('app-live-main');
+                if (!nextMain) {
+                    window.location.href = url;
+                    return;
+                }
+
+                document.title = doc.title || document.title;
+
+                const curBc = document.getElementById('topbar-breadcrumb');
+                const nextBc = doc.getElementById('topbar-breadcrumb');
+                if (curBc && nextBc) curBc.innerHTML = nextBc.innerHTML;
+
+                const curTitle = document.getElementById('topbar-page-title');
+                const nextTitle = doc.getElementById('topbar-page-title');
+                if (curTitle && nextTitle) curTitle.innerHTML = nextTitle.innerHTML;
+
+                const curSidebar = document.getElementById('sidebar');
+                const nextSidebar = doc.getElementById('sidebar');
+                if (curSidebar && nextSidebar) {
+                    curSidebar.innerHTML = nextSidebar.innerHTML;
+                }
+
+                mainEl.innerHTML = nextMain.innerHTML;
+                executeScripts(mainEl);
+
+                const curScripts = document.getElementById('app-live-scripts');
+                const nextScripts = doc.getElementById('app-live-scripts');
+                if (curScripts && nextScripts) {
+                    curScripts.innerHTML = nextScripts.innerHTML;
+                    executeScripts(curScripts);
+                }
+
+                if (pushState) {
+                    history.pushState({ spaUrl: url }, '', url);
+                }
+
+                window.scrollTo({ top: 0, behavior: 'instant' });
+                if (typeof window.initSortableTables === 'function') {
+                    window.initSortableTables();
+                }
+            } catch (err) {
+                if (err?.name !== 'AbortError') {
+                    window.location.href = url;
+                }
+            } finally {
+                mainEl.style.opacity = '1';
+                setProgress(false);
+            }
+        }
+
+        function prefetch(url) {
+            const existing = prefetchCache.get(url);
+            if (existing && (Date.now() - existing.ts) < PREFETCH_TTL_MS) return;
+            fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-Prefetch': '1' } })
+                .then(r => r.ok && !r.redirected ? r.text() : null)
+                .then(html => {
+                    if (html) prefetchCache.set(url, { html, ts: Date.now() });
+                })
+                .catch(() => {});
+        }
+
+        document.addEventListener('click', function (e) {
+            if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            const link = e.target.closest('a');
+            if (!isSpaEligible(link)) return;
+            e.preventDefault();
+            navigateTo(link.href, true);
+        });
+
+        document.addEventListener('pointerenter', function (e) {
+            const link = e.target?.closest?.('a');
+            if (isSpaEligible(link)) prefetch(link.href);
+        }, true);
+
+        document.addEventListener('touchstart', function (e) {
+            const link = e.target?.closest?.('a');
+            if (isSpaEligible(link)) prefetch(link.href);
+        }, { passive: true });
+
+        window.addEventListener('popstate', function () {
+            if (window.location.pathname.startsWith('/kantor')) {
+                navigateTo(window.location.href, false);
+            }
+        });
+    })();
 </script>
-@stack('scripts')
+<div id="app-live-scripts">@stack('scripts')</div>
 </body>
 </html>

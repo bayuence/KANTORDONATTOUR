@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Admin\Presensi;
+namespace App\Http\Controllers\Admin\SubBisnis\Kehadiran;
 
 use App\Http\Controllers\Controller;
 use App\Models\Overtime;
@@ -31,7 +31,7 @@ class LemburController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'divisionId']);
 
-        return view('admin.presensi.lembur', [
+        return view('admin.sub-bisnis.kehadiran.lembur', [
             'overtimes' => $overtimes,
             'users' => $users,
             'statusFilter' => $statusFilter,

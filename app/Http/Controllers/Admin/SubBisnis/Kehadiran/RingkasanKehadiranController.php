@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers\Admin\SubBisnis\Kehadiran;
 
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
@@ -11,7 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-class PresensiMonitorController extends Controller
+class RingkasanKehadiranController extends Controller
 {
     public function __construct(private readonly PresensiDatabaseService $presensiApi)
     {
@@ -46,7 +46,7 @@ class PresensiMonitorController extends Controller
         $monthlyUsers = $this->presensiApi->summarizeMonthlyRange($monthly['users'] ?? [], $startDate, $endDate);
         $kontenUsers = $this->presensiApi->summarizeKontenRange($konten['data']['data'] ?? [], $startDate, $endDate);
 
-        return view('admin.presensi.index', [
+        return view('admin.sub-bisnis.kehadiran.index', [
             'daily' => $daily,
             'monthly' => $monthly,
             'monthlyUsers' => $monthlyUsers,

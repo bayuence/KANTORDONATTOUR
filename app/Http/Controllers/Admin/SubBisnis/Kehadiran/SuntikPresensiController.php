@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Admin\Presensi;
+namespace App\Http\Controllers\Admin\SubBisnis\Kehadiran;
 
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
@@ -38,7 +38,7 @@ class SuntikPresensiController extends Controller
             ->limit(60)
             ->get();
 
-        return view('admin.presensi.suntik', [
+        return view('admin.sub-bisnis.kehadiran.suntik', [
             'users' => $users,
             'shifts' => $shifts,
             'todayRecords' => $todayRecords,

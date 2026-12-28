@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers\Admin\SubBisnis\MonitoringKasir;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StorePosSaleRequest;
@@ -21,7 +21,7 @@ class KasirMonitorController extends Controller
     {
         $month = $request->string('month')->toString() ?: now()->format('Y-m');
 
-        return view('admin.kasir.index', [
+        return view('admin.sub-bisnis.monitoring-kasir.index', [
             'summary' => $this->kasirApi->getExecutiveSummary(),
             'trend' => $this->kasirApi->getDailyTrend(14),
             'outletEvaluation' => $this->kasirApi->getOutletEvaluation($month),
@@ -42,7 +42,7 @@ class KasirMonitorController extends Controller
 
         abort_unless(isset($titles[$unit]), 404);
 
-        return view('admin.kasir.placeholder', [
+        return view('admin.sub-bisnis.monitoring-kasir.placeholder', [
             'unitTitle' => $titles[$unit],
             'unitSlug' => $unit,
         ]);

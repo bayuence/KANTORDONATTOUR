@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers\Admin\SubBisnis\Website;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreCmsAnnouncementRequest;
@@ -52,7 +52,7 @@ class WebCmsController extends Controller
 
     public function index(): View
     {
-        return view('admin.cms.index', [
+        return view('admin.sub-bisnis.website.index', [
             'liveSite' => $this->cmsService->checkLiveWebsiteStatus(),
             'profile' => CmsCompanyProfile::first(),
             'products' => CmsProduct::orderBy('sort_order')->latest()->get(),

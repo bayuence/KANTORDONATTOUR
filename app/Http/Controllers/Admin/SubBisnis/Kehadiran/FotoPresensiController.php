@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Admin\Presensi;
+namespace App\Http\Controllers\Admin\SubBisnis\Kehadiran;
 
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
@@ -38,7 +38,7 @@ class FotoPresensiController extends Controller
             ->orderBy('name')
             ->get(['id', 'name']);
 
-        return view('admin.presensi.foto', [
+        return view('admin.sub-bisnis.kehadiran.foto', [
             'photos' => $photos,
             'users' => $users,
             'selectedDate' => $date,

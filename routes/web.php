@@ -1,21 +1,26 @@
 <?php
 
-use App\Http\Controllers\Admin\AdminUserController;
-use App\Http\Controllers\Admin\DashboardController;
-use App\Http\Controllers\Admin\DocumentController;
-use App\Http\Controllers\Admin\KasirMonitorController;
+use App\Http\Controllers\Admin\Executive\DashboardController;
+use App\Http\Controllers\Admin\KantorTataKelola\FileDokumen\DocumentController;
+use App\Http\Controllers\Admin\KantorTataKelola\KelolaAkun\AdminUserController;
+use App\Http\Controllers\Admin\KantorTataKelola\TerimaLaporan\LaporanKehadiranController;
 use App\Http\Controllers\Admin\LiveVersionController;
-use App\Http\Controllers\Admin\Presensi\FotoPresensiController;
-use App\Http\Controllers\Admin\Presensi\IzinController;
-use App\Http\Controllers\Admin\Presensi\JadwalController;
-use App\Http\Controllers\Admin\Presensi\KontenController;
-use App\Http\Controllers\Admin\Presensi\LaporanHarianController;
-use App\Http\Controllers\Admin\Presensi\LemburController;
-use App\Http\Controllers\Admin\Presensi\MasterDataController;
-use App\Http\Controllers\Admin\Presensi\RekapBulananController;
-use App\Http\Controllers\Admin\Presensi\SuntikPresensiController;
-use App\Http\Controllers\Admin\PresensiMonitorController;
-use App\Http\Controllers\Admin\WebCmsController;
+use App\Http\Controllers\Admin\SubBisnis\AyamGorengBawangPutih\AyamGorengBawangPutihController;
+use App\Http\Controllers\Admin\SubBisnis\Donattour\DonattourController;
+use App\Http\Controllers\Admin\SubBisnis\Kehadiran\FotoPresensiController;
+use App\Http\Controllers\Admin\SubBisnis\Kehadiran\IzinController;
+use App\Http\Controllers\Admin\SubBisnis\Kehadiran\JadwalController;
+use App\Http\Controllers\Admin\SubBisnis\Kehadiran\KontenController;
+use App\Http\Controllers\Admin\SubBisnis\Kehadiran\LaporanHarianController;
+use App\Http\Controllers\Admin\SubBisnis\Kehadiran\LaporkanKehadiranKantorController;
+use App\Http\Controllers\Admin\SubBisnis\Kehadiran\LemburController;
+use App\Http\Controllers\Admin\SubBisnis\Kehadiran\MasterDataController;
+use App\Http\Controllers\Admin\SubBisnis\Kehadiran\RekapBulananController;
+use App\Http\Controllers\Admin\SubBisnis\Kehadiran\RingkasanKehadiranController;
+use App\Http\Controllers\Admin\SubBisnis\Kehadiran\SuntikPresensiController;
+use App\Http\Controllers\Admin\SubBisnis\MonitoringKasir\KasirMonitorController;
+use App\Http\Controllers\Admin\SubBisnis\SerbaBaking\SerbaBakingController;
+use App\Http\Controllers\Admin\SubBisnis\Website\WebCmsController;
 use App\Http\Controllers\Api\PresensiBridgeController;
 use App\Http\Controllers\Auth\LoginController;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -56,10 +61,10 @@ Route::middleware(['auth', 'admin'])
         Route::post('/website/announcements', [WebCmsController::class, 'storeAnnouncement'])->name('cms.announcements.store');
         Route::delete('/website/announcements/{announcement}', [WebCmsController::class, 'destroyAnnouncement'])->name('cms.announcements.destroy');
 
-        // Kehadiran & Presensi (10 Sub-Menu Admin)
+        // Kehadiran & Presensi (Sub-Menu Admin)
         Route::prefix('presensi')->name('presensi.')->group(function () {
-            Route::get('/', [PresensiMonitorController::class, 'index'])->name('index');
-            Route::get('/foto/{type}/{id}', [PresensiMonitorController::class, 'photo'])
+            Route::get('/', [RingkasanKehadiranController::class, 'index'])->name('index');
+            Route::get('/foto/{type}/{id}', [RingkasanKehadiranController::class, 'photo'])
                 ->whereIn('type', ['attendance', 'leave'])
                 ->name('photo');
 
@@ -103,22 +108,27 @@ Route::middleware(['auth', 'admin'])
             Route::post('/master/shifts', [MasterDataController::class, 'storeShift'])->name('master.shifts.store');
             Route::put('/master/shifts/{id}', [MasterDataController::class, 'updateShift'])->name('master.shifts.update');
             Route::delete('/master/shifts/{id}', [MasterDataController::class, 'destroyShift'])->name('master.shifts.destroy');
+
+            Route::get('/laporkan-kehadiran-kantor', [LaporkanKehadiranKantorController::class, 'index'])->name('laporkan-kehadiran-kantor');
+            Route::post('/laporkan-kehadiran-kantor', [LaporkanKehadiranKantorController::class, 'store'])->name('laporkan-kehadiran-kantor.store');
         });
 
-        // Sub-Bisnis Placeholder (Donattour, Serba Baking & Ayam Goreng Bawang Putih)
-        Route::get('/bisnis/{unit}', function (string $unit) {
-            $titles = [
-                'donattour' => 'Donattour',
-                'serba-baking' => 'Serba Baking',
-                'ayam-goreng-bawang-putih' => 'Ayam Goreng Bawang Putih',
-            ];
-            $title = $titles[$unit];
+        // Kantor & Tata Kelola -> Terima Laporan
+        Route::prefix('terima-laporan')->name('terima-laporan.')->group(function () {
+            Route::get('/kehadiran', [LaporanKehadiranController::class, 'index'])->name('kehadiran');
+            Route::post('/kehadiran/receive-all', [LaporanKehadiranController::class, 'receiveAll'])->name('kehadiran.receive-all');
+            Route::get('/kehadiran/{report}', [LaporanKehadiranController::class, 'show'])->name('kehadiran.show');
+            Route::post('/kehadiran/{report}/receive', [LaporanKehadiranController::class, 'receive'])->name('kehadiran.receive');
+            Route::delete('/kehadiran/{report}', [LaporanKehadiranController::class, 'destroy'])->name('kehadiran.destroy');
+        });
 
-            return view('admin.kasir.placeholder', [
-                'unitTitle' => $title,
-                'unitBreadcrumb' => $title,
-                'unitSlug' => $unit,
-            ]);
+        // Sub-Bisnis Unit (Donattour, Serba Baking & Ayam Goreng Bawang Putih)
+        Route::get('/bisnis/{unit}', function (string $unit) {
+            return match ($unit) {
+                'donattour' => app(DonattourController::class)->index(),
+                'serba-baking' => app(SerbaBakingController::class)->index(),
+                'ayam-goreng-bawang-putih' => app(AyamGorengBawangPutihController::class)->index(),
+            };
         })->whereIn('unit', ['donattour', 'serba-baking', 'ayam-goreng-bawang-putih'])->name('bisnis.unit');
 
         // Kasir Monitoring

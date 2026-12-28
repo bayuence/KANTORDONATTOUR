@@ -500,6 +500,12 @@ class PresensiDatabaseService
                             $izin++;
                             $status = 'izin';
                         }
+                    } elseif (str_contains($shiftNameUpper, 'SAKIT')) {
+                        $sakit++;
+                        $status = 'sakit';
+                    } elseif (str_contains($shiftNameUpper, 'IZIN') || str_contains($shiftNameUpper, 'CUTI')) {
+                        $izin++;
+                        $status = 'izin';
                     } else {
                         $absent++;
                     }

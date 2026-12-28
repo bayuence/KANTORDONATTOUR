@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Admin\Presensi;
+namespace App\Http\Controllers\Admin\SubBisnis\Kehadiran;
 
 use App\Http\Controllers\Controller;
 use App\Models\Division;
@@ -25,7 +25,7 @@ class MasterDataController extends Controller
         $locations = Location::orderBy('name')->get();
         $shifts = Shift::with(['division', 'location'])->orderBy('name')->get();
 
-        return view('admin.presensi.master', [
+        return view('admin.sub-bisnis.kehadiran.master', [
             'users' => $users,
             'divisions' => $divisions,
             'locations' => $locations,

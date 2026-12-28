@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers\Admin\Executive;
 
 use App\Http\Controllers\Controller;
 use App\Models\OfficeFile;
@@ -29,7 +29,7 @@ class DashboardController extends Controller
         $totalFiles = OfficeFile::count();
         $recentLogs = OfficeFileLog::latest('created_at')->limit(5)->get();
 
-        return view('admin.dashboard', [
+        return view('admin.executive.dashboard', [
             'presensiDaily' => $presensiDaily,
             'kasirSummary' => $kasirSummary,
             'kasirTrend' => $kasirTrend,

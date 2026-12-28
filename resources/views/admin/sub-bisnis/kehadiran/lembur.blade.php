@@ -73,11 +73,19 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-100">
+                    @php $totalLemburSec = 0; @endphp
                     @forelse($overtimes as $ot)
+                        @php
+                            $otSec = max(0, (int) ($ot->durationMinutes ?? 0) * 60);
+                            $totalLemburSec += $otSec;
+                            $otH = intdiv($otSec, 3600);
+                            $otM = intdiv($otSec % 3600, 60);
+                            $otS = $otSec % 60;
+                        @endphp
                         <tr>
                             <td class="py-2.5 whitespace-nowrap" data-sort="{{ $ot->date }}">{{ \App\Support\DateId::tanggal($ot->date) }}</td>
                             <td class="py-2.5 font-semibold text-zinc-800">{{ $ot->user?->name ?? '-' }}</td>
-                            <td class="py-2.5 whitespace-nowrap">{{ $ot->durationMinutes ?? 0 }} menit</td>
+                            <td class="py-2.5 whitespace-nowrap">{{ $otH }} jam {{ $otM }} menit {{ $otS }} detik</td>
                             <td class="py-2.5 text-zinc-500">{{ $ot->note ?? '-' }}</td>
                             <td class="py-2.5">
                                 <span class="px-2 py-0.5 rounded-full font-semibold text-[11px] {{ strtolower((string) $ot->status) === 'approved' ? 'bg-emerald-50 text-emerald-700' : (strtolower((string) $ot->status) === 'rejected' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700') }}">
@@ -105,6 +113,19 @@
                         <tr><td colspan="6" class="py-6 text-center text-zinc-400">Belum ada data lembur.</td></tr>
                     @endforelse
                 </tbody>
+                @if($overtimes->isNotEmpty())
+                    @php
+                        $totH = intdiv($totalLemburSec, 3600);
+                        $totM = intdiv($totalLemburSec % 3600, 60);
+                        $totS = $totalLemburSec % 60;
+                    @endphp
+                    <tfoot>
+                        <tr class="border-t-2 border-zinc-200 bg-zinc-50 font-bold text-zinc-900">
+                            <td colspan="2" class="py-2.5 px-2 text-right">Total Durasi Lembur</td>
+                            <td colspan="4" class="py-2.5 whitespace-nowrap">{{ $totH }} jam {{ $totM }} menit {{ $totS }} detik</td>
+                        </tr>
+                    </tfoot>
+                @endif
             </table>
         </div>
     </div>

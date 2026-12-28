@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers\Admin\KantorTataKelola\FileDokumen;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreFolderRequest;
@@ -44,7 +44,7 @@ class DocumentController extends Controller
             $filesQuery->where('folder_id', $currentFolder->id);
         }
 
-        return view('admin.documents.index', [
+        return view('admin.kantor-tata-kelola.file-dokumen.index', [
             'currentFolder' => $currentFolder,
             'folders' => $foldersQuery->get(),
             'allFolders' => OfficeFolder::orderBy('division')->orderBy('name')->get(),

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Admin\Presensi;
+namespace App\Http\Controllers\Admin\SubBisnis\Kehadiran;
 
 use App\Http\Controllers\Controller;
 use App\Services\PresensiDatabaseService;
@@ -45,7 +45,7 @@ class LaporanHarianController extends Controller
             };
         })->values();
 
-        return view('admin.presensi.laporan-harian', [
+        return view('admin.sub-bisnis.kehadiran.laporan-harian', [
             'daily' => $daily,
             'items' => $items,
             'divisions' => $divisions,

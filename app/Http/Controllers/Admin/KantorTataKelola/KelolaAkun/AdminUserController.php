@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers\Admin\KantorTataKelola\KelolaAkun;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreAdminUserRequest;
@@ -67,7 +67,7 @@ class AdminUserController extends Controller
             return $matchSearch && $matchDiv;
         })->values();
 
-        return view('admin.users.index', [
+        return view('admin.kantor-tata-kelola.kelola-akun.index', [
             'admins' => $admins,
             'employees' => $employees,
             'totalEmployees' => $allEmployees->count(),

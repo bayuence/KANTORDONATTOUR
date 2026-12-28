@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Admin\Presensi;
+namespace App\Http\Controllers\Admin\SubBisnis\Kehadiran;
 
 use App\Http\Controllers\Controller;
 use App\Services\PresensiDatabaseService;
@@ -52,7 +52,7 @@ class RekapBulananController extends Controller
             ));
         }
 
-        return view('admin.presensi.rekap-bulanan', [
+        return view('admin.sub-bisnis.kehadiran.rekap-bulanan', [
             'monthly' => $monthly,
             'monthlyUsers' => $users,
             'divisions' => $divisions,
