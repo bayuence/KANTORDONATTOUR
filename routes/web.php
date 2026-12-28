@@ -6,6 +6,14 @@ use App\Http\Controllers\Admin\KantorTataKelola\KelolaAkun\AdminUserController;
 use App\Http\Controllers\Admin\KantorTataKelola\TerimaLaporan\LaporanKehadiranController;
 use App\Http\Controllers\Admin\LiveVersionController;
 use App\Http\Controllers\Admin\SubBisnis\AyamGorengBawangPutih\AyamGorengBawangPutihController;
+use App\Http\Controllers\Admin\SubBisnis\AyamGorengBawangPutih\FormatStrukController;
+use App\Http\Controllers\Admin\SubBisnis\AyamGorengBawangPutih\HargaPerTokoController;
+use App\Http\Controllers\Admin\SubBisnis\AyamGorengBawangPutih\KatalogMenuController;
+use App\Http\Controllers\Admin\SubBisnis\AyamGorengBawangPutih\LaporanController as AyamLaporanController;
+use App\Http\Controllers\Admin\SubBisnis\AyamGorengBawangPutih\LokasiCabangController;
+use App\Http\Controllers\Admin\SubBisnis\AyamGorengBawangPutih\MetodePembayaranController;
+use App\Http\Controllers\Admin\SubBisnis\AyamGorengBawangPutih\PengeluaranController as AyamPengeluaranController;
+use App\Http\Controllers\Admin\SubBisnis\AyamGorengBawangPutih\TransaksiController as AyamTransaksiController;
 use App\Http\Controllers\Admin\SubBisnis\Donattour\DonattourController;
 use App\Http\Controllers\Admin\SubBisnis\Kehadiran\FotoPresensiController;
 use App\Http\Controllers\Admin\SubBisnis\Kehadiran\IzinController;
@@ -119,6 +127,7 @@ Route::middleware(['auth', 'admin'])
             Route::post('/kehadiran/receive-all', [LaporanKehadiranController::class, 'receiveAll'])->name('kehadiran.receive-all');
             Route::get('/kehadiran/{report}', [LaporanKehadiranController::class, 'show'])->name('kehadiran.show');
             Route::post('/kehadiran/{report}/receive', [LaporanKehadiranController::class, 'receive'])->name('kehadiran.receive');
+            Route::post('/kehadiran/{report}/archive', [LaporanKehadiranController::class, 'archiveToDocuments'])->name('kehadiran.archive');
             Route::delete('/kehadiran/{report}', [LaporanKehadiranController::class, 'destroy'])->name('kehadiran.destroy');
         });
 
@@ -131,6 +140,38 @@ Route::middleware(['auth', 'admin'])
             };
         })->whereIn('unit', ['donattour', 'serba-baking', 'ayam-goreng-bawang-putih'])->name('bisnis.unit');
 
+        // Ayam Goreng Bawang Putih (8 Sub-Menu Admin -> donattou_ayam Bridge)
+        Route::prefix('ayam')->name('ayam.')->group(function () {
+            Route::get('/laporan', [AyamLaporanController::class, 'index'])->name('laporan');
+
+            Route::get('/transaksi', [AyamTransaksiController::class, 'index'])->name('transaksi');
+            Route::put('/transaksi/{id}', [AyamTransaksiController::class, 'update'])->name('transaksi.update');
+            Route::delete('/transaksi/{id}', [AyamTransaksiController::class, 'destroy'])->name('transaksi.destroy');
+
+            Route::get('/pengeluaran', [AyamPengeluaranController::class, 'index'])->name('pengeluaran');
+            Route::post('/pengeluaran', [AyamPengeluaranController::class, 'store'])->name('pengeluaran.store');
+            Route::delete('/pengeluaran/{id}', [AyamPengeluaranController::class, 'destroy'])->name('pengeluaran.destroy');
+
+            Route::get('/katalog-menu', [KatalogMenuController::class, 'index'])->name('katalog-menu');
+            Route::post('/katalog-menu', [KatalogMenuController::class, 'store'])->name('katalog-menu.store');
+            Route::put('/katalog-menu/{id}', [KatalogMenuController::class, 'update'])->name('katalog-menu.update');
+            Route::delete('/katalog-menu/{id}', [KatalogMenuController::class, 'destroy'])->name('katalog-menu.destroy');
+
+            Route::get('/lokasi-cabang', [LokasiCabangController::class, 'index'])->name('lokasi-cabang');
+            Route::post('/lokasi-cabang', [LokasiCabangController::class, 'store'])->name('lokasi-cabang.store');
+            Route::put('/lokasi-cabang/{id}', [LokasiCabangController::class, 'update'])->name('lokasi-cabang.update');
+            Route::delete('/lokasi-cabang/{id}', [LokasiCabangController::class, 'destroy'])->name('lokasi-cabang.destroy');
+
+            Route::get('/harga-toko', [HargaPerTokoController::class, 'index'])->name('harga-toko');
+            Route::post('/harga-toko', [HargaPerTokoController::class, 'save'])->name('harga-toko.save');
+
+            Route::get('/metode-pembayaran', [MetodePembayaranController::class, 'index'])->name('metode-pembayaran');
+            Route::put('/metode-pembayaran/{id}', [MetodePembayaranController::class, 'update'])->name('metode-pembayaran.update');
+
+            Route::get('/format-struk', [FormatStrukController::class, 'index'])->name('format-struk');
+            Route::put('/format-struk/{id}', [FormatStrukController::class, 'update'])->name('format-struk.update');
+        });
+
         // Kasir Monitoring
         Route::get('/kasir', [KasirMonitorController::class, 'index'])->name('kasir.index');
         Route::get('/kasir/unit/{unit}', [KasirMonitorController::class, 'unit'])
@@ -142,7 +183,10 @@ Route::middleware(['auth', 'admin'])
         // Enterprise File Manager
         Route::get('/dokumen', [DocumentController::class, 'index'])->name('documents.index');
         Route::post('/dokumen/folders', [DocumentController::class, 'storeFolder'])->name('documents.folders.store');
+        Route::put('/dokumen/folders/{folder}', [DocumentController::class, 'updateFolder'])->name('documents.folders.update');
+        Route::delete('/dokumen/folders/{folder}', [DocumentController::class, 'destroyFolder'])->name('documents.folders.destroy');
         Route::post('/dokumen/upload', [DocumentController::class, 'upload'])->name('documents.upload');
+        Route::patch('/dokumen/{file}/move', [DocumentController::class, 'moveFile'])->name('documents.move');
         Route::get('/dokumen/{file}/download', [DocumentController::class, 'download'])->name('documents.download');
         Route::get('/dokumen/{file}/preview', [DocumentController::class, 'preview'])->name('documents.preview');
         Route::delete('/dokumen/{file}', [DocumentController::class, 'destroy'])->name('documents.destroy');

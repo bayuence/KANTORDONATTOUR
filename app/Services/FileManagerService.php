@@ -17,7 +17,7 @@ class FileManagerService
     public function createFolder(array $data, Admin $admin, Request $request): OfficeFolder
     {
         $folder = OfficeFolder::create([
-            'parent_id' => $data['parent_id'] ?? null,
+            'parent_id' => $data['parent_id'] ?: null,
             'name' => $data['name'],
             'slug' => Str::slug($data['name']) . '-' . Str::lower(Str::random(4)),
             'division' => $data['division'],
@@ -28,6 +28,64 @@ class FileManagerService
         $this->logAction(null, $folder->name, $admin, 'create_folder', $request);
 
         return $folder;
+    }
+
+    public function renameFolder(OfficeFolder $folder, string $name, string $division, Admin $admin, Request $request): OfficeFolder
+    {
+        $folder->update([
+            'name' => $name,
+            'division' => $division,
+        ]);
+
+        $this->logAction(null, $folder->name, $admin, 'rename_folder', $request);
+
+        return $folder;
+    }
+
+    public function deleteFolder(OfficeFolder $folder, Admin $admin, Request $request): void
+    {
+        foreach ($folder->files as $file) {
+            $this->deleteFile($file, $admin, $request);
+        }
+        foreach ($folder->children as $child) {
+            $this->deleteFolder($child, $admin, $request);
+        }
+
+        $name = $folder->name;
+        $folder->delete();
+        $this->logAction(null, $name, $admin, 'delete_folder', $request);
+    }
+
+    public function saveGeneratedReport(OfficeFolder $folder, string $originalName, string $htmlContent, Admin $admin, Request $request): OfficeFile
+    {
+        $baseFolder = config('kantordonattour.file_manager.storage_folder', 'kantor_files');
+        $divisionSlug = Str::slug($folder->division);
+        $storedName = Str::uuid()->toString() . '.html';
+        $directory = "{$baseFolder}/{$divisionSlug}/folder-{$folder->id}";
+        $path = "{$directory}/{$storedName}";
+
+        Storage::disk('local')->put($path, $htmlContent);
+
+        $file = OfficeFile::create([
+            'folder_id' => $folder->id,
+            'original_name' => $originalName,
+            'stored_name' => $storedName,
+            'storage_path' => $path,
+            'mime_type' => 'text/html',
+            'extension' => 'html',
+            'size_bytes' => strlen($htmlContent),
+            'uploaded_by' => $admin->id,
+        ]);
+
+        $this->logAction($file, $file->original_name, $admin, 'archive_report', $request);
+
+        return $file;
+    }
+
+    public function moveFile(OfficeFile $file, OfficeFolder $targetFolder, Admin $admin, Request $request): void
+    {
+        $file->update(['folder_id' => $targetFolder->id]);
+        $this->logAction($file, "{$file->original_name} → {$targetFolder->name}", $admin, 'move', $request);
     }
 
     public function uploadFile(OfficeFolder $folder, UploadedFile $uploaded, Admin $admin, Request $request): OfficeFile

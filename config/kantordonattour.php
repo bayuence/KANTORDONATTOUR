@@ -25,6 +25,12 @@ return [
         'timeout' => (int) env('KASIR_API_TIMEOUT', 12),
     ],
 
+    'ayam_bridge' => [
+        'url' => env('AYAM_BRIDGE_URL', 'https://ayamgoreng.donattour.com/api/kasir-bridge/query.php'),
+        'token' => env('AYAM_BRIDGE_TOKEN', 'donattour-kasir-2026-rahasia'),
+        'timeout' => (int) env('AYAM_BRIDGE_TIMEOUT', 15),
+    ],
+
     'default_admin' => [
         'name' => env('DEFAULT_ADMIN_NAME', 'ence'),
         'dob' => env('DEFAULT_ADMIN_DOB', '1995-01-01'),

@@ -119,10 +119,38 @@
                 Serba Baking
             </a>
 
-            <a href="{{ route('admin.bisnis.unit', 'ayam-goreng-bawang-putih') }}" class="flex items-center gap-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('admin.bisnis.unit') && request()->route('unit') === 'ayam-goreng-bawang-putih' ? 'bg-white text-zinc-900 font-semibold shadow-xs ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}">
-                <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.bisnis.unit') && request()->route('unit') === 'ayam-goreng-bawang-putih' ? 'text-zinc-900' : 'text-zinc-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/></svg>
-                Ayam Goreng Bawang Putih
-            </a>
+            <div class="space-y-1">
+                <button
+                    type="button"
+                    onclick="toggleSidebarSubmenu('ayam-submenu', 'ayam-submenu-arrow')"
+                    class="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl transition cursor-pointer {{ request()->routeIs('admin.ayam.*') ? 'bg-white text-zinc-900 font-semibold shadow-xs ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}"
+                >
+                    <span class="flex items-center gap-3 min-w-0">
+                        <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.ayam.*') ? 'text-zinc-900' : 'text-zinc-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/></svg>
+                        <span class="truncate">Ayam Goreng Bawang Putih</span>
+                    </span>
+                    <svg id="ayam-submenu-arrow" class="w-3.5 h-3.5 text-zinc-400 shrink-0 transition-transform {{ request()->routeIs('admin.ayam.*') ? 'rotate-180' : '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div id="ayam-submenu" class="pl-8 space-y-1 {{ request()->routeIs('admin.ayam.*') ? '' : 'hidden' }}">
+                    @php
+                        $ayamSubs = [
+                            'admin.ayam.laporan' => 'Laporan (Admin)',
+                            'admin.ayam.transaksi' => 'Riwayat Transaksi (Admin)',
+                            'admin.ayam.pengeluaran' => 'Pengeluaran (Admin)',
+                            'admin.ayam.katalog-menu' => 'Katalog Menu & Kategori',
+                            'admin.ayam.lokasi-cabang' => 'Lokasi & Cabang Toko',
+                            'admin.ayam.harga-toko' => 'Atur Menu & Harga per Toko',
+                            'admin.ayam.metode-pembayaran' => 'Atur Metode Pembayaran',
+                            'admin.ayam.format-struk' => 'Format Struk',
+                        ];
+                    @endphp
+                    @foreach($ayamSubs as $routeName => $label)
+                        <a href="{{ route($routeName) }}" class="block px-3 py-1.5 rounded-lg text-xs transition {{ request()->routeIs($routeName) ? 'bg-zinc-900 text-white font-semibold' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}">
+                            {{ $label }}
+                        </a>
+                    @endforeach
+                </div>
+            </div>
 
             <div class="space-y-1">
                 <button

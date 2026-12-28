@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Admin\SubBisnis\AyamGorengBawangPutih;
 
 use App\Http\Controllers\Controller;
-use Illuminate\View\View;
+use Illuminate\Http\RedirectResponse;
 
 class AyamGorengBawangPutihController extends Controller
 {
-    public function index(): View
+    public function index(): RedirectResponse
     {
-        return view('admin.sub-bisnis.ayam-goreng-bawang-putih.index');
+        return redirect()->route('admin.ayam.laporan');
     }
 }

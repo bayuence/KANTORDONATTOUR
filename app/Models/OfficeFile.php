@@ -65,4 +65,14 @@ class OfficeFile extends Model
     {
         return strtolower((string) $this->extension) === 'pdf';
     }
+
+    public function isHtml(): bool
+    {
+        return in_array(strtolower((string) $this->extension), ['html', 'htm'], true);
+    }
+
+    public function isPreviewable(): bool
+    {
+        return $this->isPreviewableImage() || $this->isPdf() || $this->isHtml();
+    }
 }

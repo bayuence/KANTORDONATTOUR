@@ -24,8 +24,13 @@
 </style>
 <div class="space-y-6">
     @if (session('status'))
-        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800">
-            {{ session('status') }}
+        <div class="no-print rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800 flex flex-wrap items-center justify-between gap-2">
+            <span>{{ session('status') }}</span>
+            @if(session('archived_folder_id'))
+                <a href="{{ route('admin.documents.index', ['folder' => session('archived_folder_id')]) }}" class="font-bold underline text-emerald-900">
+                    Lihat di File &amp; Dokumen Kantor →
+                </a>
+            @endif
         </div>
     @endif
 
@@ -243,8 +248,8 @@
         @endif
     </div>
 
-    {{-- Panel Terima Laporan --}}
-    <div class="no-print bg-white rounded-2xl border border-zinc-200/80 p-5 shadow-xs">
+    {{-- Panel Terima Laporan & Arsipkan ke File Manager --}}
+    <div class="no-print bg-white rounded-2xl border border-zinc-200/80 p-5 shadow-xs space-y-4">
         @if($report->status === 'pending')
             <form method="POST" action="{{ route('admin.terima-laporan.kehadiran.receive', $report) }}" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                 @csrf
@@ -262,6 +267,22 @@
                 @endif
             </div>
         @endif
+
+        <form method="POST" action="{{ route('admin.terima-laporan.kehadiran.archive', $report) }}" class="pt-3 border-t border-zinc-100 flex flex-col sm:flex-row sm:items-center gap-3">
+            @csrf
+            <div class="text-xs font-semibold text-zinc-700 shrink-0">Simpan ke Folder Arsip:</div>
+            <select name="folder_id" class="flex-1 rounded-xl border border-zinc-200 px-3 py-2 text-xs text-zinc-900">
+                @foreach($archiveFolders ?? [] as $node)
+                    @php $f = $node['folder']; @endphp
+                    <option value="{{ $f->id }}" {{ ($defaultArchiveFolderId ?? null) === $f->id ? 'selected' : '' }}>
+                        {{ $node['path'] }} [{{ $f->division }}]
+                    </option>
+                @endforeach
+            </select>
+            <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition cursor-pointer shrink-0">
+                Simpan ke File Manager
+            </button>
+        </form>
     </div>
 </div>
 

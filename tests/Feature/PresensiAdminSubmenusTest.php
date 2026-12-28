@@ -290,5 +290,22 @@ class PresensiAdminSubmenusTest extends TestCase
         $this->assertSame('received', $report->status);
         $this->assertSame('ence', $report->received_by);
         $this->assertSame('Sudah dicek', $report->receipt_note);
+
+        // Archive report into hierarchical folder in File & Dokumen Kantor
+        $folder = \App\Models\OfficeFolder::ensureDefaultLaporanHierarchy($this->admin->id);
+        $this->actingAs($this->admin)
+            ->post("/kantor/terima-laporan/kehadiran/{$report->id}/archive", [
+                'folder_id' => $folder->id,
+            ])
+            ->assertRedirect();
+
+        $archivedFile = \App\Models\OfficeFile::where('folder_id', $folder->id)->firstOrFail();
+        $this->assertStringContainsString(
+            'Demam tinggi',
+            \Illuminate\Support\Facades\Storage::disk('local')->get($archivedFile->storage_path)
+        );
+        $this->actingAs($this->admin)
+            ->get(route('admin.documents.preview', $archivedFile))
+            ->assertOk();
     }
 }

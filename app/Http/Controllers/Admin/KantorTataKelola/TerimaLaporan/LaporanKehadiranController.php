@@ -4,14 +4,20 @@ namespace App\Http\Controllers\Admin\KantorTataKelola\TerimaLaporan;
 
 use App\Http\Controllers\Controller;
 use App\Models\KantorReport;
+use App\Models\OfficeFolder;
+use App\Services\FileManagerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class LaporanKehadiranController extends Controller
 {
     public function index(Request $request): View
     {
+        $defaultFolder = OfficeFolder::ensureDefaultLaporanHierarchy($request->user()?->id);
+        $archiveFolders = OfficeFolder::flatTree();
+
         $status = $request->input('status', 'all');
         if (!in_array($status, ['all', 'pending', 'received'], true)) {
             $status = 'all';
@@ -34,13 +40,19 @@ class LaporanKehadiranController extends Controller
             'reports' => $reports,
             'status' => $status,
             'counts' => $counts,
+            'archiveFolders' => $archiveFolders,
+            'defaultArchiveFolderId' => $defaultFolder->id,
         ]);
     }
 
-    public function show(KantorReport $report): View
+    public function show(Request $request, KantorReport $report): View
     {
+        $defaultFolder = OfficeFolder::ensureDefaultLaporanHierarchy($request->user()?->id);
+
         return view('admin.kantor-tata-kelola.terima-laporan.kehadiran-detail', [
             'report' => $report,
+            'archiveFolders' => OfficeFolder::flatTree(),
+            'defaultArchiveFolderId' => $defaultFolder->id,
         ]);
     }
 
@@ -71,6 +83,38 @@ class LaporanKehadiranController extends Controller
             ]);
 
         return back()->with('status', "{$count} laporan kehadiran ditandai sudah diterima.");
+    }
+
+    public function archiveToDocuments(Request $request, KantorReport $report, FileManagerService $fileService): RedirectResponse
+    {
+        $validated = $request->validate([
+            'folder_id' => ['required', 'integer', 'exists:office_folders,id'],
+        ]);
+
+        $folder = OfficeFolder::findOrFail($validated['folder_id']);
+
+        // Auto-mark received when archived by admin
+        if ($report->status === 'pending') {
+            $report->update([
+                'status' => 'received',
+                'received_by' => $request->user()?->name ?? 'Admin Kantor',
+                'received_at' => now(),
+            ]);
+        }
+
+        $html = view('admin.kantor-tata-kelola.terima-laporan.archive-html', [
+            'report' => $report,
+        ])->render();
+
+        $safeSlug = Str::slug($report->title) ?: 'laporan-kehadiran';
+        $filename = "{$safeSlug}.html";
+
+        $fileService->saveGeneratedReport($folder, $filename, $html, $request->user(), $request);
+
+        return back()->with([
+            'status' => "Laporan berhasil diarsipkan ke folder \"{$folder->name}\" di File & Dokumen Kantor.",
+            'archived_folder_id' => $folder->id,
+        ]);
     }
 
     public function destroy(KantorReport $report): RedirectResponse
