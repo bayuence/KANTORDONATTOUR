@@ -5,32 +5,6 @@
 @section('page_title', 'Evaluasi & Monitoring Presensi Karyawan')
 
 @section('content')
-<!-- Pilih Tanggal Harian, Bulan, & Rentang Periode Fleksibel -->
-<div class="bg-white rounded-2xl border border-zinc-200/80 p-4 shadow-xs">
-    <form method="GET" action="{{ route('admin.presensi.index') }}" class="flex flex-wrap items-end gap-3">
-        <div>
-            <label class="block text-[11px] font-semibold text-zinc-500 mb-1">Tanggal Harian</label>
-            <input type="date" name="date" value="{{ $selectedDate }}" onchange="this.form.submit()" class="rounded-xl border border-zinc-200 px-3 py-1.5 text-xs">
-        </div>
-        <div>
-            <label class="block text-[11px] font-semibold text-zinc-500 mb-1">Bulan Sumber</label>
-            <input type="month" name="month" value="{{ $selectedMonth }}" onchange="this.form.submit()" class="rounded-xl border border-zinc-200 px-3 py-1.5 text-xs">
-        </div>
-        <div>
-            <label class="block text-[11px] font-semibold text-zinc-500 mb-1">Periode Dari Tanggal</label>
-            <input type="date" name="start_date" value="{{ $startDate }}" onchange="this.form.submit()" class="rounded-xl border border-zinc-200 px-3 py-1.5 text-xs">
-        </div>
-        <div>
-            <label class="block text-[11px] font-semibold text-zinc-500 mb-1">Sampai Tanggal</label>
-            <input type="date" name="end_date" value="{{ $endDate }}" onchange="this.form.submit()" class="rounded-xl border border-zinc-200 px-3 py-1.5 text-xs">
-        </div>
-        <div class="ml-auto flex items-center gap-2 text-[11px] text-zinc-500 pb-1">
-            <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span>Live &bull; <span id="presensi-last-sync">{{ \Carbon\Carbon::now('Asia/Jakarta')->format('H:i:s') }}</span> WIB</span>
-        </div>
-    </form>
-</div>
-
 <div id="presensi-live-root" class="space-y-6">
 @if(!$daily['ok'])
     <div class="rounded-2xl bg-amber-50/80 border border-amber-200 p-4 text-xs text-amber-800">
@@ -63,27 +37,43 @@
 </div>
 
 <!-- Sub-Menu Tabs (Rekap Bulanan & Rekap Konten Dipisah) -->
-<div class="flex flex-wrap items-center gap-1.5 bg-zinc-200/60 p-1.5 rounded-2xl w-fit">
-    <button type="button" onclick="switchPresensiTab('divisi')" data-tab="divisi" class="presensi-tab px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer bg-white text-zinc-900 shadow-xs">
-        Per Divisi ({{ count($daily['divisions'] ?? []) }})
-    </button>
-    <button type="button" onclick="switchPresensiTab('harian')" data-tab="harian" class="presensi-tab px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer text-zinc-600 hover:text-zinc-900">
-        Kehadiran Harian ({{ count($daily['items'] ?? []) }})
-    </button>
-    <button type="button" onclick="switchPresensiTab('izin')" data-tab="izin" class="presensi-tab px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer text-zinc-600 hover:text-zinc-900">
-        Izin &amp; Sakit ({{ count($leaves['items'] ?? []) }})
-    </button>
-    <button type="button" onclick="switchPresensiTab('bulanan')" data-tab="bulanan" class="presensi-tab px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer text-zinc-600 hover:text-zinc-900">
-        Rekap Bulanan ({{ count($monthlyUsers) }})
-    </button>
-    <button type="button" onclick="switchPresensiTab('konten')" data-tab="konten" class="presensi-tab px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer text-zinc-600 hover:text-zinc-900">
-        Rekap Konten ({{ count($kontenUsers) }})
-    </button>
+<div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-1.5 bg-zinc-200/60 p-1.5 rounded-2xl w-fit">
+        <button type="button" onclick="switchPresensiTab('divisi')" data-tab="divisi" class="presensi-tab px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer bg-white text-zinc-900 shadow-xs">
+            Per Divisi ({{ count($daily['divisions'] ?? []) }})
+        </button>
+        <button type="button" onclick="switchPresensiTab('harian')" data-tab="harian" class="presensi-tab px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer text-zinc-600 hover:text-zinc-900">
+            Kehadiran Harian ({{ count($daily['items'] ?? []) }})
+        </button>
+        <button type="button" onclick="switchPresensiTab('izin')" data-tab="izin" class="presensi-tab px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer text-zinc-600 hover:text-zinc-900">
+            Izin &amp; Sakit ({{ count($leaves['items'] ?? []) }})
+        </button>
+        <button type="button" onclick="switchPresensiTab('bulanan')" data-tab="bulanan" class="presensi-tab px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer text-zinc-600 hover:text-zinc-900">
+            Rekap Bulanan ({{ count($monthlyUsers) }})
+        </button>
+        <button type="button" onclick="switchPresensiTab('konten')" data-tab="konten" class="presensi-tab px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer text-zinc-600 hover:text-zinc-900">
+            Rekap Konten ({{ count($kontenUsers) }})
+        </button>
+    </div>
+    <div class="flex items-center gap-2 text-[11px] text-zinc-500">
+        <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span>Live &bull; <span id="presensi-last-sync">{{ \Carbon\Carbon::now('Asia/Jakarta')->format('H:i:s') }}</span> WIB</span>
+    </div>
 </div>
 
 <!-- Tab 1: Ringkasan Divisi -->
 <div id="tab-divisi" class="presensi-panel bg-white rounded-2xl border border-zinc-200/80 p-5 shadow-xs">
-    <h2 class="text-sm font-bold text-zinc-900 mb-4">Produktivitas &amp; Kehadiran Per Divisi</h2>
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <h2 class="text-sm font-bold text-zinc-900">Produktivitas &amp; Kehadiran Per Divisi ({{ \App\Support\DateId::tanggal($selectedDate) }})</h2>
+        <form method="GET" action="{{ route('admin.presensi.index') }}" class="flex items-center gap-2 text-xs">
+            <input type="hidden" name="tab" value="divisi">
+            <input type="hidden" name="month" value="{{ $selectedMonth }}">
+            <input type="hidden" name="start_date" value="{{ $startDate }}">
+            <input type="hidden" name="end_date" value="{{ $endDate }}">
+            <label class="text-[11px] font-semibold text-zinc-500">Tanggal:</label>
+            <input type="date" name="date" value="{{ $selectedDate }}" onchange="this.form.submit()" class="rounded-xl border border-zinc-200 px-2.5 py-1 text-xs">
+        </form>
+    </div>
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
         @forelse($daily['divisions'] as $div)
             <div class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200/60">
@@ -107,7 +97,17 @@
 
 <!-- Tab 2: Detail Kehadiran Harian -->
 <div id="tab-harian" class="presensi-panel hidden bg-white rounded-2xl border border-zinc-200/80 p-5 shadow-xs">
-    <h2 class="text-sm font-bold text-zinc-900 mb-3">Detail Kehadiran Harian ({{ \App\Support\DateId::tanggal($selectedDate) }})</h2>
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 class="text-sm font-bold text-zinc-900">Detail Kehadiran Harian ({{ \App\Support\DateId::tanggal($selectedDate) }})</h2>
+        <form method="GET" action="{{ route('admin.presensi.index') }}" class="flex items-center gap-2 text-xs">
+            <input type="hidden" name="tab" value="harian">
+            <input type="hidden" name="month" value="{{ $selectedMonth }}">
+            <input type="hidden" name="start_date" value="{{ $startDate }}">
+            <input type="hidden" name="end_date" value="{{ $endDate }}">
+            <label class="text-[11px] font-semibold text-zinc-500">Tanggal:</label>
+            <input type="date" name="date" value="{{ $selectedDate }}" onchange="this.form.submit()" class="rounded-xl border border-zinc-200 px-2.5 py-1 text-xs">
+        </form>
+    </div>
     <div class="overflow-x-auto">
         <table data-sortable class="w-full text-left text-xs">
             <thead class="text-zinc-500 border-b border-zinc-200">
@@ -230,18 +230,28 @@
 
 <!-- Tab 4: Rekap Bulanan (Terpisah & Mendukung Custom Rentang Tanggal) -->
 <div id="tab-bulanan" class="presensi-panel hidden bg-white rounded-2xl border border-zinc-200/80 p-5 shadow-xs space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
             <h2 class="text-sm font-bold text-zinc-900">Rekap Presensi ({{ \App\Support\DateId::bulan($selectedMonth) }})</h2>
             <span class="text-xs text-zinc-500">Periode aktif: <strong>{{ \App\Support\DateId::tanggal($startDate) }} s/d {{ \App\Support\DateId::tanggal($endDate) }}</strong></span>
         </div>
-        <div class="inline-flex items-center gap-1 bg-zinc-100 p-1 rounded-xl border border-zinc-200/70">
-            <button type="button" onclick="switchBulananMode('matrix')" data-bulanan-mode="matrix" class="bulanan-mode-btn px-3 py-1 rounded-lg text-[11px] font-semibold bg-zinc-900 text-white cursor-pointer transition">
-                Rekap Harian (1&ndash;31)
-            </button>
-            <button type="button" onclick="switchBulananMode('summary')" data-bulanan-mode="summary" class="bulanan-mode-btn px-3 py-1 rounded-lg text-[11px] font-semibold text-zinc-600 hover:text-zinc-900 cursor-pointer transition">
-                Ringkasan Angka
-            </button>
+        <div class="flex flex-wrap items-center gap-2">
+            <form method="GET" action="{{ route('admin.presensi.index') }}" class="flex flex-wrap items-center gap-1.5 text-xs">
+                <input type="hidden" name="tab" value="bulanan">
+                <input type="hidden" name="date" value="{{ $selectedDate }}">
+                <input type="month" name="month" value="{{ $selectedMonth }}" onchange="this.form.submit()" title="Bulan" class="rounded-xl border border-zinc-200 px-2.5 py-1 text-xs">
+                <input type="date" name="start_date" value="{{ $startDate }}" onchange="this.form.submit()" title="Dari Tanggal" class="rounded-xl border border-zinc-200 px-2.5 py-1 text-xs">
+                <span class="text-zinc-400 text-[11px]">s/d</span>
+                <input type="date" name="end_date" value="{{ $endDate }}" onchange="this.form.submit()" title="Sampai Tanggal" class="rounded-xl border border-zinc-200 px-2.5 py-1 text-xs">
+            </form>
+            <div class="inline-flex items-center gap-1 bg-zinc-100 p-1 rounded-xl border border-zinc-200/70">
+                <button type="button" onclick="switchBulananMode('matrix')" data-bulanan-mode="matrix" class="bulanan-mode-btn px-3 py-1 rounded-lg text-[11px] font-semibold bg-zinc-900 text-white cursor-pointer transition">
+                    Rekap Harian (1&ndash;31)
+                </button>
+                <button type="button" onclick="switchBulananMode('summary')" data-bulanan-mode="summary" class="bulanan-mode-btn px-3 py-1 rounded-lg text-[11px] font-semibold text-zinc-600 hover:text-zinc-900 cursor-pointer transition">
+                    Ringkasan Angka
+                </button>
+            </div>
         </div>
     </div>
 
@@ -368,9 +378,19 @@
 
 <!-- Tab 5: Rekap Konten (Terpisah & Mendukung Custom Rentang Tanggal) -->
 <div id="tab-konten" class="presensi-panel hidden bg-white rounded-2xl border border-zinc-200/80 p-5 shadow-xs space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm font-bold text-zinc-900">Rekap Produktivitas Konten ({{ \App\Support\DateId::bulan($selectedMonth) }})</h2>
-        <span class="text-xs text-zinc-500">Periode aktif: <strong>{{ \App\Support\DateId::tanggal($startDate) }} s/d {{ \App\Support\DateId::tanggal($endDate) }}</strong></span>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h2 class="text-sm font-bold text-zinc-900">Rekap Produktivitas Konten ({{ \App\Support\DateId::bulan($selectedMonth) }})</h2>
+            <span class="text-xs text-zinc-500">Periode aktif: <strong>{{ \App\Support\DateId::tanggal($startDate) }} s/d {{ \App\Support\DateId::tanggal($endDate) }}</strong></span>
+        </div>
+        <form method="GET" action="{{ route('admin.presensi.index') }}" class="flex flex-wrap items-center gap-1.5 text-xs">
+            <input type="hidden" name="tab" value="konten">
+            <input type="hidden" name="date" value="{{ $selectedDate }}">
+            <input type="month" name="month" value="{{ $selectedMonth }}" onchange="this.form.submit()" title="Bulan" class="rounded-xl border border-zinc-200 px-2.5 py-1 text-xs">
+            <input type="date" name="start_date" value="{{ $startDate }}" onchange="this.form.submit()" title="Dari Tanggal" class="rounded-xl border border-zinc-200 px-2.5 py-1 text-xs">
+            <span class="text-zinc-400 text-[11px]">s/d</span>
+            <input type="date" name="end_date" value="{{ $endDate }}" onchange="this.form.submit()" title="Sampai Tanggal" class="rounded-xl border border-zinc-200 px-2.5 py-1 text-xs">
+        </form>
     </div>
 
     @if(!$konten['ok'])
@@ -504,6 +524,10 @@ document.addEventListener('app:live-updated', () => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
+    const urlTab = new URLSearchParams(window.location.search).get('tab');
+    if (urlTab && document.getElementById('tab-' + urlTab)) {
+        switchPresensiTab(urlTab);
+    }
     filterIzinScope('month');
 });
 

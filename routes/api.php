@@ -15,5 +15,5 @@ Route::prefix('public')->name('api.public.')->group(function () {
 
 Route::prefix('presensi-bridge')->name('api.presensi-bridge.')->group(function () {
     Route::get('/health', [PresensiBridgeController::class, 'health'])->name('health');
-    Route::post('/query', [PresensiBridgeController::class, 'query'])->name('query');
+    Route::match(['get', 'post'], '/query', [PresensiBridgeController::class, 'query'])->name('query');
 });

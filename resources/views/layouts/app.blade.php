@@ -57,10 +57,34 @@
                 Monitoring Presensi
             </a>
 
-            <a href="{{ route('admin.kasir.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('admin.kasir.*') ? 'bg-white text-zinc-900 font-semibold shadow-xs ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}">
-                <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.kasir.*') ? 'text-zinc-900' : 'text-zinc-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-                Monitoring Kasir (POS)
-            </a>
+            <div class="space-y-1">
+                <button
+                    type="button"
+                    onclick="toggleKasirSubmenu()"
+                    class="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl transition cursor-pointer {{ request()->routeIs('admin.kasir.*') ? 'bg-white text-zinc-900 font-semibold shadow-xs ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}"
+                >
+                    <span class="flex items-center gap-3">
+                        <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.kasir.*') ? 'text-zinc-900' : 'text-zinc-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                        <span>Monitoring Kasir</span>
+                    </span>
+                    <svg id="kasir-submenu-arrow" class="w-3.5 h-3.5 text-zinc-400 transition-transform {{ request()->routeIs('admin.kasir.*') ? 'rotate-180' : '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div id="kasir-submenu" class="pl-8 space-y-1 {{ request()->routeIs('admin.kasir.*') ? '' : 'hidden' }}">
+                    @php
+                        $kasirSubs = [
+                            'donattour' => 'Kasir Donattour',
+                            'serba-baking' => 'Kasir Serba Baking',
+                            'ayam-goreng-bawang-putih' => 'Kasir Ayam Goreng Bawang Putih',
+                        ];
+                    @endphp
+                    @foreach($kasirSubs as $slug => $label)
+                        @php $isSubActive = request()->routeIs('admin.kasir.unit') && request()->route('unit') === $slug; @endphp
+                        <a href="{{ route('admin.kasir.unit', $slug) }}" class="block px-3 py-1.5 rounded-lg text-xs transition {{ $isSubActive ? 'bg-zinc-900 text-white font-semibold' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}">
+                            {{ $label }}
+                        </a>
+                    @endforeach
+                </div>
+            </div>
 
             <div class="px-3 pt-5 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Kantor &amp; Tata Kelola</div>
 
@@ -228,6 +252,13 @@
         if (popover) {
             popover.classList.toggle('hidden');
         }
+    }
+
+    function toggleKasirSubmenu() {
+        const sub = document.getElementById('kasir-submenu');
+        const arrow = document.getElementById('kasir-submenu-arrow');
+        if (sub) sub.classList.toggle('hidden');
+        if (arrow) arrow.classList.toggle('rotate-180');
     }
 
     document.addEventListener('click', function (e) {

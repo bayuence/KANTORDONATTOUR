@@ -7,10 +7,15 @@ use App\Http\Controllers\Admin\KasirMonitorController;
 use App\Http\Controllers\Admin\LiveVersionController;
 use App\Http\Controllers\Admin\PresensiMonitorController;
 use App\Http\Controllers\Admin\WebCmsController;
+use App\Http\Controllers\Api\PresensiBridgeController;
 use App\Http\Controllers\Auth\LoginController;
+use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('admin.dashboard'));
+
+Route::match(['get', 'post'], '/presensi-bridge/query', [PresensiBridgeController::class, 'query'])
+    ->withoutMiddleware([VerifyCsrfToken::class]);
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
@@ -46,8 +51,11 @@ Route::middleware(['auth', 'admin'])
         Route::get('/presensi', [PresensiMonitorController::class, 'index'])->name('presensi.index');
         Route::get('/presensi/foto/{type}/{id}', [PresensiMonitorController::class, 'photo'])->name('presensi.photo');
 
-        // Kasir / POS Monitoring
+        // Kasir Monitoring
         Route::get('/kasir', [KasirMonitorController::class, 'index'])->name('kasir.index');
+        Route::get('/kasir/unit/{unit}', [KasirMonitorController::class, 'unit'])
+            ->whereIn('unit', ['donattour', 'serba-baking', 'ayam-goreng-bawang-putih'])
+            ->name('kasir.unit');
         Route::post('/kasir/sales', [KasirMonitorController::class, 'storeSale'])->name('kasir.sales.store');
         Route::post('/kasir/sync', [KasirMonitorController::class, 'syncApi'])->name('kasir.sync');
 

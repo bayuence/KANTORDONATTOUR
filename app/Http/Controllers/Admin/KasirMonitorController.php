@@ -32,6 +32,22 @@ class KasirMonitorController extends Controller
         ]);
     }
 
+    public function unit(string $unit): View
+    {
+        $titles = [
+            'donattour' => 'Kasir Donattour',
+            'serba-baking' => 'Kasir Serba Baking',
+            'ayam-goreng-bawang-putih' => 'Kasir Ayam Goreng Bawang Putih',
+        ];
+
+        abort_unless(isset($titles[$unit]), 404);
+
+        return view('admin.kasir.placeholder', [
+            'unitTitle' => $titles[$unit],
+            'unitSlug' => $unit,
+        ]);
+    }
+
     public function storeSale(StorePosSaleRequest $request): RedirectResponse
     {
         $this->kasirApi->recordManualSale($request->validated());

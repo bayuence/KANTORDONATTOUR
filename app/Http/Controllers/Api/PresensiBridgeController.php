@@ -19,7 +19,7 @@ class PresensiBridgeController extends Controller
             ], 503);
         }
 
-        $token = (string) $request->bearerToken();
+        $token = (string) ($request->bearerToken() ?: $request->header('X-Bridge-Token', ''));
         if ($token === '' || !hash_equals($secret, $token)) {
             return response()->json([
                 'ok' => false,
@@ -52,6 +52,14 @@ class PresensiBridgeController extends Controller
     {
         if ($denied = $this->authorizeBridge($request)) {
             return $denied;
+        }
+
+        if ($request->filled('payload')) {
+            $decoded = json_decode((string) base64_decode((string) $request->input('payload'), true), true);
+            if (!is_array($decoded)) {
+                return response()->json(['ok' => false, 'error' => 'Invalid payload.'], 422);
+            }
+            $request->merge($decoded);
         }
 
         $validated = $request->validate([

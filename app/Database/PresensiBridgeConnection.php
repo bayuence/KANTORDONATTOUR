@@ -68,14 +68,20 @@ class PresensiBridgeConnection extends MySqlConnection
             return $value;
         }, array_values($this->prepareBindings($bindings)));
 
-        $response = Http::withToken($secret)
-            ->acceptJson()
-            ->timeout(20)
-            ->post("{$url}/query", [
-                'sql_b64' => base64_encode($sql),
-                'params' => $params,
-                'mode' => $mode,
-            ]);
+        $encoded = base64_encode((string) json_encode([
+            'sql_b64' => base64_encode($sql),
+            'params' => $params,
+            'mode' => $mode,
+        ]));
+
+        $client = Http::withToken($secret)->acceptJson()->timeout(20);
+
+        if ($mode === 'select' && strlen($encoded) < 3500) {
+            $response = $client->get("{$url}/query", ['payload' => $encoded]);
+        } else {
+            $postUrl = preg_replace('#/api/presensi-bridge$#', '/presensi-bridge', $url);
+            $response = $client->post("{$postUrl}/query", ['payload' => $encoded]);
+        }
 
         if (!$response->successful() || !($response->json('ok'))) {
             $msg = $response->json('error') ?? $response->body();
