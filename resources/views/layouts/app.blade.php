@@ -52,15 +52,30 @@
                 Website
             </a>
 
+            <a href="{{ route('admin.bisnis.unit', 'donattour') }}" class="flex items-center gap-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('admin.bisnis.unit') && request()->route('unit') === 'donattour' ? 'bg-white text-zinc-900 font-semibold shadow-xs ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}">
+                <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.bisnis.unit') && request()->route('unit') === 'donattour' ? 'text-zinc-900' : 'text-zinc-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/></svg>
+                Donattour
+            </a>
+
             <a href="{{ route('admin.presensi.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('admin.presensi.*') ? 'bg-white text-zinc-900 font-semibold shadow-xs ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}">
                 <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.presensi.*') ? 'text-zinc-900' : 'text-zinc-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                Monitoring Presensi
+                Kehadiran
+            </a>
+
+            <a href="{{ route('admin.bisnis.unit', 'serba-baking') }}" class="flex items-center gap-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('admin.bisnis.unit') && request()->route('unit') === 'serba-baking' ? 'bg-white text-zinc-900 font-semibold shadow-xs ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}">
+                <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.bisnis.unit') && request()->route('unit') === 'serba-baking' ? 'text-zinc-900' : 'text-zinc-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/></svg>
+                Serba Baking
+            </a>
+
+            <a href="{{ route('admin.bisnis.unit', 'ayam-goreng-bawang-putih') }}" class="flex items-center gap-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('admin.bisnis.unit') && request()->route('unit') === 'ayam-goreng-bawang-putih' ? 'bg-white text-zinc-900 font-semibold shadow-xs ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}">
+                <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.bisnis.unit') && request()->route('unit') === 'ayam-goreng-bawang-putih' ? 'text-zinc-900' : 'text-zinc-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/></svg>
+                Ayam Goreng Bawang Putih
             </a>
 
             <div class="space-y-1">
                 <button
                     type="button"
-                    onclick="toggleKasirSubmenu()"
+                    onclick="toggleSidebarSubmenu('kasir-submenu', 'kasir-submenu-arrow')"
                     class="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl transition cursor-pointer {{ request()->routeIs('admin.kasir.*') ? 'bg-white text-zinc-900 font-semibold shadow-xs ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}"
                 >
                     <span class="flex items-center gap-3">
@@ -254,9 +269,9 @@
         }
     }
 
-    function toggleKasirSubmenu() {
-        const sub = document.getElementById('kasir-submenu');
-        const arrow = document.getElementById('kasir-submenu-arrow');
+    function toggleSidebarSubmenu(subId, arrowId) {
+        const sub = document.getElementById(subId);
+        const arrow = document.getElementById(arrowId);
         if (sub) sub.classList.toggle('hidden');
         if (arrow) arrow.classList.toggle('rotate-180');
     }

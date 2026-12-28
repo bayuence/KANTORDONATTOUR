@@ -51,6 +51,22 @@ Route::middleware(['auth', 'admin'])
         Route::get('/presensi', [PresensiMonitorController::class, 'index'])->name('presensi.index');
         Route::get('/presensi/foto/{type}/{id}', [PresensiMonitorController::class, 'photo'])->name('presensi.photo');
 
+        // Sub-Bisnis Placeholder (Donattour, Serba Baking & Ayam Goreng Bawang Putih)
+        Route::get('/bisnis/{unit}', function (string $unit) {
+            $titles = [
+                'donattour' => 'Donattour',
+                'serba-baking' => 'Serba Baking',
+                'ayam-goreng-bawang-putih' => 'Ayam Goreng Bawang Putih',
+            ];
+            $title = $titles[$unit];
+
+            return view('admin.kasir.placeholder', [
+                'unitTitle' => $title,
+                'unitBreadcrumb' => $title,
+                'unitSlug' => $unit,
+            ]);
+        })->whereIn('unit', ['donattour', 'serba-baking', 'ayam-goreng-bawang-putih'])->name('bisnis.unit');
+
         // Kasir Monitoring
         Route::get('/kasir', [KasirMonitorController::class, 'index'])->name('kasir.index');
         Route::get('/kasir/unit/{unit}', [KasirMonitorController::class, 'unit'])
