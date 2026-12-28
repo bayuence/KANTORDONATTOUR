@@ -129,11 +129,47 @@
             const monthSelect = document.getElementById('dob_month');
             const yearInput = document.getElementById('dob_year');
             let timer = null;
+            let currentItems = [];
+            let activeIdx = 0;
 
             function hideSuggestions() {
                 box.classList.add('hidden');
                 box.innerHTML = '';
+                currentItems = [];
+                activeIdx = 0;
             }
+
+            function selectSuggestion(idx) {
+                if (!currentItems[idx]) return;
+                nameInput.value = currentItems[idx].name;
+                hideSuggestions();
+                dayInput.focus();
+            }
+
+            function highlightActive() {
+                box.querySelectorAll('button').forEach((btn, idx) => {
+                    btn.classList.toggle('bg-slate-100', idx === activeIdx);
+                });
+            }
+
+            nameInput.addEventListener('keydown', function (e) {
+                if (box.classList.contains('hidden') || currentItems.length === 0) return;
+
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    activeIdx = (activeIdx + 1) % currentItems.length;
+                    highlightActive();
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    activeIdx = (activeIdx - 1 + currentItems.length) % currentItems.length;
+                    highlightActive();
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    selectSuggestion(activeIdx);
+                } else if (e.key === 'Escape') {
+                    hideSuggestions();
+                }
+            });
 
             nameInput.addEventListener('input', function () {
                 const q = this.value.trim();
@@ -153,19 +189,18 @@
                             return;
                         }
 
-                        box.innerHTML = items.map(item => `
-                            <button type="button" class="w-full text-left px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition flex items-center justify-between">
+                        currentItems = items;
+                        activeIdx = 0;
+
+                        box.innerHTML = items.map((item, idx) => `
+                            <button type="button" class="w-full text-left px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition flex items-center justify-between ${idx === 0 ? 'bg-slate-100' : ''}">
                                 <span>${item.name}</span>
                                 <span class="text-[11px] font-medium text-slate-400">${item.division || 'Head Office'}</span>
                             </button>
                         `).join('');
 
                         box.querySelectorAll('button').forEach((btn, idx) => {
-                            btn.addEventListener('click', () => {
-                                nameInput.value = items[idx].name;
-                                hideSuggestions();
-                                dayInput.focus();
-                            });
+                            btn.addEventListener('click', () => selectSuggestion(idx));
                         });
 
                         box.classList.remove('hidden');
