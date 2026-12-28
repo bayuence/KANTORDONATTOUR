@@ -82,6 +82,14 @@ return [
             ]) : [],
         ],
 
+        'presensi_bridge' => [
+            'driver' => 'presensi_bridge',
+            'url' => env('PRESENSI_BRIDGE_URL', 'https://kantor.donattour.com/api/presensi-bridge'),
+            'secret' => env('PRESENSI_BRIDGE_SECRET', ''),
+            'database' => env('PRESENSI_DB_DATABASE', 'donattou_hadir'),
+            'prefix' => '',
+        ],
+
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),

@@ -44,6 +44,7 @@ Route::middleware(['auth', 'admin'])
 
         // Presensi Monitoring
         Route::get('/presensi', [PresensiMonitorController::class, 'index'])->name('presensi.index');
+        Route::get('/presensi/foto/{type}/{id}', [PresensiMonitorController::class, 'photo'])->name('presensi.photo');
 
         // Kasir / POS Monitoring
         Route::get('/kasir', [KasirMonitorController::class, 'index'])->name('kasir.index');
@@ -64,4 +65,7 @@ Route::middleware(['auth', 'admin'])
         Route::put('/akun/{admin}', [AdminUserController::class, 'update'])->name('users.update');
         Route::patch('/akun/{admin}/toggle', [AdminUserController::class, 'toggleStatus'])->name('users.toggle');
         Route::delete('/akun/{admin}', [AdminUserController::class, 'destroy'])->name('users.destroy');
+        Route::post('/akun/karyawan', [AdminUserController::class, 'storeEmployee'])->name('users.employees.store');
+        Route::put('/akun/karyawan/{id}', [AdminUserController::class, 'updateEmployee'])->name('users.employees.update');
+        Route::delete('/akun/karyawan/{id}', [AdminUserController::class, 'destroyEmployee'])->name('users.employees.destroy');
     });

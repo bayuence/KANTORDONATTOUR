@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Attendance;
+use App\Models\LeaveRequest;
 use App\Services\PresensiDatabaseService;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -18,7 +21,7 @@ class PresensiMonitorController extends Controller
     {
         $date = $request->string('date')->toString() ?: null;
         $month = $request->string('month')->toString() ?: now()->format('Y-m');
-        $fresh = $request->boolean('refresh');
+        $fresh = $request->boolean('refresh') || $request->header('X-Live-Refresh') === '1';
 
         try {
             $monthStart = Carbon::createFromFormat('Y-m', $month)->startOfMonth()->format('Y-m-d');
@@ -54,6 +57,27 @@ class PresensiMonitorController extends Controller
             'selectedMonth' => $month,
             'startDate' => $startDate,
             'endDate' => $endDate,
+        ]);
+    }
+
+    public function photo(string $type, string $id): JsonResponse
+    {
+        $record = match ($type) {
+            'attendance' => Attendance::select(['id', 'photo'])->find($id),
+            'leave' => LeaveRequest::select(['id', 'photo'])->find($id),
+            default => null,
+        };
+
+        if (!$record || empty($record->photo)) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Foto bukti tidak tersedia.',
+            ], 404);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'photo' => $record->photo,
         ]);
     }
 }

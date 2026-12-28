@@ -5,32 +5,10 @@
 @section('page_title', 'Kelola Akun Karyawan & Admin')
 
 @section('content')
-<!-- Akun Admin Web Kantor (Full CRUD) -->
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-        <h2 class="text-sm font-bold text-slate-900 mb-2">Tambah Akses Admin Kantor</h2>
-        <p class="text-xs text-slate-500 mb-4">Admin yang login via API Presensi juga otomatis tersinkron ke daftar ini.</p>
-        <form method="POST" action="{{ route('admin.users.store') }}" class="space-y-3 text-xs">
-            @csrf
-            <div>
-                <label class="block font-semibold text-slate-600 mb-1">Nama Lengkap</label>
-                <input type="text" name="name" required class="w-full rounded-lg border border-slate-300 px-3 py-2">
-            </div>
-            <div>
-                <label class="block font-semibold text-slate-600 mb-1">Tanggal Lahir (DOB)</label>
-                <input type="date" name="dob" required class="w-full rounded-lg border border-slate-300 px-3 py-2">
-            </div>
-            <div>
-                <label class="block font-semibold text-slate-600 mb-1">Divisi</label>
-                <input type="text" name="division_name" value="IT" class="w-full rounded-lg border border-slate-300 px-3 py-2">
-            </div>
-            <button type="submit" class="w-full py-2 rounded-xl bg-slate-900 text-white font-semibold hover:bg-slate-800">Tambah Akun Admin</button>
-        </form>
-    </div>
-
-    <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-        <h2 class="text-sm font-bold text-slate-900 mb-3">Admin dengan Akses Web Kantor ({{ $admins->count() }})</h2>
-        <div class="overflow-x-auto">
+<!-- Akun Admin Web Kantor -->
+<div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+    <h2 class="text-sm font-bold text-slate-900 mb-3">Admin dengan Akses Web Kantor ({{ $admins->count() }})</h2>
+    <div class="overflow-x-auto">
             <table data-sortable class="w-full text-left text-xs">
                 <thead class="text-slate-500 border-b border-slate-200">
                     <tr>
@@ -90,7 +68,6 @@
                     @endforeach
                 </tbody>
             </table>
-        </div>
     </div>
 </div>
 
@@ -114,6 +91,7 @@
             @if($search !== '' || $selectedDivision !== '')
                 <a href="{{ route('admin.users.index') }}" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold">Reset</a>
             @endif
+            <button type="button" onclick="openEmployeeCreateModal()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700 cursor-pointer">+ Tambah Akun</button>
         </form>
     </div>
 
@@ -125,7 +103,7 @@
                     <th class="py-2.5">Divisi</th>
                     <th class="py-2.5">Tanggal Lahir</th>
                     <th class="py-2.5">Role</th>
-                    <th class="py-2.5 text-right">Status Hari Ini</th>
+                    <th data-no-sort class="py-2.5 text-right">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -154,11 +132,19 @@
                                 <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium text-[11px]">Karyawan</span>
                             @endif
                         </td>
-                        <td class="py-2.5 text-right">
-                            @if($emp['present_today'])
-                                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px]">Hadir</span>
-                            @else
-                                <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[11px]">Belum / Off</span>
+                        <td class="py-2.5 text-right whitespace-nowrap space-x-2">
+                            @if(!empty($emp['id']))
+                                <button
+                                    type="button"
+                                    onclick="openEmployeeEditModal(@js($emp['id']), @js($emp['name']), @js($emp['dob'] ?? ''), @js($emp['division_id'] ?? ''), @js(strtolower($emp['role'])))"
+                                    class="text-slate-700 hover:text-slate-900 font-semibold hover:underline cursor-pointer"
+                                >
+                                    Edit
+                                </button>
+                                <form method="POST" action="{{ route('admin.users.employees.destroy', $emp['id']) }}" class="inline" onsubmit="return confirm('Hapus akun {{ $emp['name'] }} dari sistem Presensi?')">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="text-rose-600 hover:underline font-semibold cursor-pointer">Hapus</button>
+                                </form>
                             @endif
                         </td>
                     </tr>
@@ -210,6 +196,49 @@
         </form>
     </div>
 </div>
+
+<!-- Modal Tambah / Edit Akun Karyawan -->
+<div id="employee-modal" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md p-6">
+        <div class="flex items-center justify-between mb-4">
+            <h3 id="employee-modal-title" class="text-sm font-bold text-slate-900">Tambah Akun Karyawan</h3>
+            <button type="button" onclick="closeEmployeeModal()" class="text-slate-400 hover:text-slate-700 text-lg">&times;</button>
+        </div>
+
+        <form id="employee-form" method="POST" action="{{ route('admin.users.employees.store') }}" class="space-y-3 text-xs">
+            @csrf
+            <input type="hidden" name="_method" id="emp_method" value="POST">
+            <div>
+                <label class="block font-semibold text-slate-600 mb-1">Nama Lengkap</label>
+                <input type="text" name="name" id="emp_name" required class="w-full rounded-lg border border-slate-300 px-3 py-2">
+            </div>
+            <div>
+                <label class="block font-semibold text-slate-600 mb-1">Tanggal Lahir (DOB)</label>
+                <input type="date" name="dob" id="emp_dob" required class="w-full rounded-lg border border-slate-300 px-3 py-2">
+            </div>
+            <div>
+                <label class="block font-semibold text-slate-600 mb-1">Divisi</label>
+                <select name="division_id" id="emp_division_id" class="w-full rounded-lg border border-slate-300 px-3 py-2">
+                    <option value="">Tanpa Divisi</option>
+                    @foreach($divisionOptions as $divOpt)
+                        <option value="{{ $divOpt->id }}">{{ $divOpt->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block font-semibold text-slate-600 mb-1">Role</label>
+                <select name="role" id="emp_role" class="w-full rounded-lg border border-slate-300 px-3 py-2">
+                    <option value="employee">Karyawan</option>
+                    <option value="admin">Admin</option>
+                </select>
+            </div>
+            <div class="pt-3 flex justify-end gap-2">
+                <button type="button" onclick="closeEmployeeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-semibold">Batal</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-semibold hover:bg-slate-800">Simpan</button>
+            </div>
+        </form>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
@@ -227,6 +256,32 @@ function openEditModal(id, name, dob, division, isActive) {
 
 function closeEditModal() {
     document.getElementById('edit-admin-modal').classList.add('hidden');
+}
+
+function openEmployeeCreateModal() {
+    document.getElementById('employee-modal-title').textContent = 'Tambah Akun Karyawan';
+    document.getElementById('employee-form').action = @json(route('admin.users.employees.store'));
+    document.getElementById('emp_method').value = 'POST';
+    document.getElementById('emp_name').value = '';
+    document.getElementById('emp_dob').value = '';
+    document.getElementById('emp_division_id').value = '';
+    document.getElementById('emp_role').value = 'employee';
+    document.getElementById('employee-modal').classList.remove('hidden');
+}
+
+function openEmployeeEditModal(id, name, dob, divisionId, role) {
+    document.getElementById('employee-modal-title').textContent = 'Edit Akun Karyawan';
+    document.getElementById('employee-form').action = `{{ url('/kantor/akun/karyawan') }}/${id}`;
+    document.getElementById('emp_method').value = 'PUT';
+    document.getElementById('emp_name').value = name || '';
+    document.getElementById('emp_dob').value = dob || '';
+    document.getElementById('emp_division_id').value = divisionId || '';
+    document.getElementById('emp_role').value = role === 'admin' ? 'admin' : 'employee';
+    document.getElementById('employee-modal').classList.remove('hidden');
+}
+
+function closeEmployeeModal() {
+    document.getElementById('employee-modal').classList.add('hidden');
 }
 </script>
 @endpush

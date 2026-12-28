@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class LoginController extends Controller
@@ -101,7 +102,18 @@ class LoginController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
+        $userId = Auth::id();
         Auth::logout();
+
+        if ($userId && config('session.driver') === 'database') {
+            try {
+                DB::table(config('session.table', 'sessions'))
+                    ->where('user_id', $userId)
+                    ->delete();
+            } catch (\Throwable) {
+            }
+        }
+
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

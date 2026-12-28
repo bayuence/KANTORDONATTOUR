@@ -159,7 +159,12 @@
                                                 <span class="px-1.5 py-0.2 rounded bg-zinc-100 text-[10px] text-zinc-600 font-medium">Anda</span>
                                             @endif
                                         </div>
-                                        <div class="text-[11px] text-zinc-400 truncate">{{ $activeAdmin->division_name ?? 'IT' }}</div>
+                                        <div class="text-[11px] text-zinc-400 truncate">
+                                            {{ $activeAdmin->division_name ?? 'IT' }}
+                                            @if(!empty($activeAdmin->last_login_at))
+                                                &bull; Login {{ \App\Support\DateId::jam($activeAdmin->last_login_at) }} WIB
+                                            @endif
+                                        </div>
                                     </div>
                                     <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
                                 </div>
@@ -333,7 +338,18 @@
     // and only re-fetches page content when actual database changes are detected.
     (function initGlobalLiveRefresh() {
         let lastLiveVersion = null;
+        let activeController = null;
         const versionUrl = @json(route('admin.live-version'));
+        const pollMs = @json(config('kantordonattour.presensi_db_connection') === 'pgsql' ? 10000 : 5000);
+
+        function abortPendingLive() {
+            if (activeController) {
+                activeController.abort();
+                activeController = null;
+            }
+        }
+        window.addEventListener('beforeunload', abortPendingLive);
+        document.addEventListener('submit', abortPendingLive);
 
         async function checkAndRefresh() {
             if (document.hidden) return;
@@ -343,10 +359,14 @@
             const mainEl = document.getElementById('app-live-main');
             if (!mainEl || mainEl.querySelector('iframe')) return;
 
+            abortPendingLive();
+            activeController = new AbortController();
+
             try {
                 const vRes = await fetch(versionUrl, {
                     headers: { 'X-Requested-With': 'XMLHttpRequest' },
                     cache: 'no-store',
+                    signal: activeController.signal,
                 });
                 if (!vRes.ok) return;
                 const vData = await vRes.json();
@@ -362,8 +382,12 @@
                 lastLiveVersion = vData.version;
 
                 const res = await fetch(window.location.href, {
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-Live-Refresh': '1',
+                    },
                     cache: 'no-store',
+                    signal: activeController.signal,
                 });
                 if (!res.ok) return;
                 const html = await res.text();
@@ -391,8 +415,12 @@
             } catch (_) {}
         }
 
-        checkAndRefresh();
-        setInterval(checkAndRefresh, 3000);
+        async function scheduleNext() {
+            await checkAndRefresh();
+            setTimeout(scheduleNext, pollMs);
+        }
+
+        scheduleNext();
     })();
 </script>
 @stack('scripts')

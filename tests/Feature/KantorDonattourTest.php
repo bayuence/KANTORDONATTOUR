@@ -24,11 +24,14 @@ class KantorDonattourTest extends TestCase
         parent::setUp();
         $this->seed(DatabaseSeeder::class);
 
-        config(['database.connections.pgsql' => [
-            'driver' => 'sqlite',
-            'database' => ':memory:',
-            'prefix' => '',
-        ]]);
+        config([
+            'kantordonattour.presensi_db_connection' => 'pgsql',
+            'database.connections.pgsql' => [
+                'driver' => 'sqlite',
+                'database' => ':memory:',
+                'prefix' => '',
+            ],
+        ]);
         DB::purge('pgsql');
 
         $schema = Schema::connection('pgsql');
@@ -238,5 +241,35 @@ class KantorDonattourTest extends TestCase
 
         $this->actingAs($admin)->delete("/kantor/akun/{$created->id}")->assertRedirect();
         $this->assertDatabaseMissing('admins', ['id' => $created->id]);
+    }
+
+    public function test_employee_crud_works_end_to_end(): void
+    {
+        $admin = Admin::where('name', 'ence')->firstOrFail();
+        Division::create(['id' => 'div-prod', 'name' => 'Produksi']);
+
+        $this->actingAs($admin)->post('/kantor/akun/karyawan', [
+            'name' => 'Karyawan Baru',
+            'dob' => '2000-07-20',
+            'role' => 'employee',
+            'division_id' => 'div-prod',
+        ])->assertRedirect();
+
+        $created = PresensiUser::where('name', 'Karyawan Baru')->firstOrFail();
+        $this->assertSame('employee', $created->role);
+
+        $this->actingAs($admin)->put("/kantor/akun/karyawan/{$created->id}", [
+            'name' => 'Karyawan Edited',
+            'dob' => '2000-07-21',
+            'role' => 'admin',
+            'division_id' => 'div-prod',
+        ])->assertRedirect();
+
+        $created->refresh();
+        $this->assertSame('Karyawan Edited', $created->name);
+        $this->assertSame('admin', $created->role);
+
+        $this->actingAs($admin)->delete("/kantor/akun/karyawan/{$created->id}")->assertRedirect();
+        $this->assertSame('DELETED', $created->fresh()->role);
     }
 }

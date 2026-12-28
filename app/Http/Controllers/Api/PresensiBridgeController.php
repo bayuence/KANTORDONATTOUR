@@ -55,12 +55,21 @@ class PresensiBridgeController extends Controller
         }
 
         $validated = $request->validate([
-            'sql' => ['required', 'string'],
+            'sql' => ['required_without:sql_b64', 'string'],
+            'sql_b64' => ['required_without:sql', 'string'],
             'params' => ['sometimes', 'array'],
             'mode' => ['sometimes', 'in:select,execute'],
         ]);
 
-        $sql = trim($validated['sql']);
+        $rawSql = $validated['sql'] ?? base64_decode((string) ($validated['sql_b64'] ?? ''), true);
+        if (!is_string($rawSql) || trim($rawSql) === '') {
+            return response()->json([
+                'ok' => false,
+                'error' => 'Invalid SQL payload.',
+            ], 422);
+        }
+
+        $sql = trim($rawSql);
         $params = $validated['params'] ?? [];
         $mode = $validated['mode'] ?? (preg_match('/^(SELECT|SHOW|DESCRIBE|EXPLAIN)\b/i', $sql) ? 'select' : 'execute');
 

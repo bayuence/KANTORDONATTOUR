@@ -10,11 +10,34 @@ use App\Models\Overtime;
 use App\Models\PresensiUser;
 use App\Models\Schedule;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class PresensiDatabaseService
 {
     private const TZ = 'Asia/Jakarta';
+
+    private function rememberPresensi(string $key, bool $fresh, callable $callback): array
+    {
+        if ($fresh || app()->runningUnitTests()) {
+            return $callback();
+        }
+
+        $connName = (string) config('kantordonattour.presensi_db_connection', 'pgsql');
+        $ttl = $connName === 'pgsql' ? 60 : 10;
+
+        $cached = Cache::get($key);
+        if (is_array($cached) && !empty($cached['ok'])) {
+            return $cached;
+        }
+
+        $result = $callback();
+        if (!empty($result['ok'])) {
+            Cache::put($key, $result, $ttl);
+        }
+
+        return $result;
+    }
 
     /**
      * Authenticate directly against Supabase "User" table via Eloquent ORM.
@@ -111,11 +134,18 @@ class PresensiDatabaseService
     {
         $targetDate = $date ?: Carbon::now(self::TZ)->format('Y-m-d');
 
+        return $this->rememberPresensi("presensi_db:daily:{$targetDate}", $fresh, function () use ($targetDate) {
+            return $this->buildDailyReport($targetDate);
+        });
+    }
+
+    private function buildDailyReport(string $targetDate): array
+    {
         try {
             $users = PresensiUser::with('division')
                 ->whereRaw("UPPER(COALESCE(role, '')) != ?", ['DELETED'])
                 ->orderBy('name')
-                ->get(['id', 'name', 'role', 'divisionId']);
+                ->get(['id', 'name', 'dob', 'role', 'divisionId']);
 
             $utcStart = Carbon::createFromFormat('Y-m-d', $targetDate, self::TZ)->startOfDay()->utc();
             $utcEnd = Carbon::createFromFormat('Y-m-d', $targetDate, self::TZ)->endOfDay()->utc();
@@ -180,6 +210,7 @@ class PresensiDatabaseService
                     'user' => [
                         'id' => $user->id,
                         'name' => $user->name,
+                        'dob' => $user->dob,
                         'role' => $user->role,
                         'photo' => null,
                         'division' => [
@@ -282,6 +313,37 @@ class PresensiDatabaseService
     public function getMonthlyDetail(?string $month = null, bool $fresh = false): array
     {
         $month = $month ?: Carbon::now(self::TZ)->format('Y-m');
+
+        return $this->rememberPresensi("presensi_db:monthly:{$month}", $fresh, function () use ($month) {
+            return $this->buildMonthlyDetail($month);
+        });
+    }
+
+    private function formatDurationId(int $totalSeconds, bool $signed = false, string $secUnit = 'd'): string
+    {
+        $sign = '';
+        if ($signed) {
+            $sign = $totalSeconds < 0 ? '-' : '+';
+        }
+        $abs = abs($totalSeconds);
+        $h = intdiv($abs, 3600);
+        $m = intdiv($abs % 3600, 60);
+        $s = $abs % 60;
+
+        $parts = [];
+        if ($h > 0) {
+            $parts[] = "{$h}j";
+        }
+        if ($m > 0 || $h > 0) {
+            $parts[] = "{$m}m";
+        }
+        $parts[] = "{$s}{$secUnit}";
+
+        return $sign . implode(' ', $parts);
+    }
+
+    private function buildMonthlyDetail(string $month): array
+    {
         $start = Carbon::createFromFormat('Y-m', $month, self::TZ)->startOfMonth();
         $end = $start->copy()->endOfMonth();
         $startStr = $start->format('Y-m-d');
@@ -345,6 +407,7 @@ class PresensiDatabaseService
                 $izin = 0;
                 $sakit = 0;
                 $absent = 0;
+                $offDays = 0;
                 $overtimeDays = 0;
 
                 foreach ($days as $day) {
@@ -360,23 +423,68 @@ class PresensiDatabaseService
                     $inAtt = $inList[0] ?? null;
                     $outAtt = !empty($outList) ? end($outList) : null;
                     $leave = $userLeaves->get($day);
-                    $hasOvertime = $userOvertimes->has($day);
+                    $overtime = $userOvertimes->get($day);
+                    $hasOvertime = $overtime !== null;
+
+                    $shiftNameUpper = strtoupper(trim((string) ($shift?->name ?? '')));
+                    $isOffDay = ($sched === null) || $shiftNameUpper === 'OFF' || str_contains($shiftNameUpper, 'LIBUR');
+
+                    if (!$inAtt && !$leave && $isOffDay) {
+                        $offDays++;
+                        $dailyData[$day] = [
+                            'shiftName' => $shift?->name,
+                            'inTime' => null,
+                            'outTime' => null,
+                            'isOff' => true,
+                            'isLate' => false,
+                            'isOvertime' => false,
+                            'status' => 'off',
+                        ];
+                        continue;
+                    }
 
                     $workDays++;
                     $isLate = false;
                     $status = 'absent';
+                    $inTimeStr = $inAtt ? Carbon::parse($inAtt->timestamp)->setTimezone(self::TZ)->format('H:i:s') : null;
+                    $outTimeStr = $outAtt ? Carbon::parse($outAtt->timestamp)->setTimezone(self::TZ)->format('H:i:s') : null;
+                    $inDelta = null;
+                    $outDelta = null;
+                    $workDuration = null;
+                    $overtimeLabel = ($overtime && (int) $overtime->durationMinutes > 0)
+                        ? $this->formatDurationId(((int) $overtime->durationMinutes) * 60, false, 'd')
+                        : '-';
 
                     if ($inAtt) {
                         $present++;
                         $status = 'present';
+                        $inWib = Carbon::parse($inAtt->timestamp)->setTimezone(self::TZ);
                         if ($shift && !empty($shift->checkInTime)) {
-                            $inWib = Carbon::parse($inAtt->timestamp)->setTimezone(self::TZ);
                             $shiftInWib = Carbon::createFromFormat('Y-m-d H:i', "{$day} {$shift->checkInTime}", self::TZ);
-                            if ($inWib->gt($shiftInWib)) {
+                            $diffIn = (int) $shiftInWib->diffInSeconds($inWib, false);
+                            $inDelta = $this->formatDurationId($diffIn, true, 's');
+                            if ($diffIn > 0) {
                                 $isLate = true;
                                 $late++;
                                 $status = 'late';
                             }
+                        }
+
+                        if ($outAtt) {
+                            $outWib = Carbon::parse($outAtt->timestamp)->setTimezone(self::TZ);
+                            $workSec = max(0, (int) $inWib->diffInSeconds($outWib, false));
+                            $workDuration = $this->formatDurationId($workSec, false, 'd');
+
+                            if ($shift && !empty($shift->checkOutTime)) {
+                                $shiftOutWib = Carbon::createFromFormat('Y-m-d H:i', "{$day} {$shift->checkOutTime}", self::TZ);
+                                if ($shiftOutWib->lte($shiftInWib ?? $shiftOutWib)) {
+                                    $shiftOutWib->addDay();
+                                }
+                                $diffOut = (int) $shiftOutWib->diffInSeconds($outWib, false);
+                                $outDelta = $diffOut >= 0 ? 'Normal' : $this->formatDurationId($diffOut, true, 's');
+                            }
+                        } elseif ($shift && !empty($shift->checkOutTime)) {
+                            $outDelta = null;
                         }
                     } elseif ($leave) {
                         $leaveType = strtolower((string) $leave->type);
@@ -397,8 +505,12 @@ class PresensiDatabaseService
 
                     $dailyData[$day] = [
                         'shiftName' => $shift?->name,
-                        'inTime' => $inAtt ? Carbon::parse($inAtt->timestamp)->setTimezone(self::TZ)->format('H:i:s') : null,
-                        'outTime' => $outAtt ? Carbon::parse($outAtt->timestamp)->setTimezone(self::TZ)->format('H:i:s') : null,
+                        'inTime' => $inTimeStr,
+                        'outTime' => $outTimeStr,
+                        'inDelta' => $inDelta,
+                        'outDelta' => $outDelta,
+                        'overtimeLabel' => $overtimeLabel,
+                        'workDuration' => $workDuration,
                         'isOff' => false,
                         'isLate' => $isLate,
                         'isOvertime' => $hasOvertime,
@@ -423,6 +535,7 @@ class PresensiDatabaseService
                         'totalIzin' => $izin,
                         'totalSakit' => $sakit,
                         'totalAbsent' => $absent,
+                        'totalOffDays' => $offDays,
                         'totalOvertimeDays' => $overtimeDays,
                         'presencePercent' => $workDays > 0 ? (int) round(($present / $workDays) * 100) : 0,
                     ],
@@ -453,6 +566,13 @@ class PresensiDatabaseService
     }
 
     public function getLeaveRequests(bool $fresh = false): array
+    {
+        return $this->rememberPresensi('presensi_db:leaves', $fresh, function () {
+            return $this->buildLeaveRequests();
+        });
+    }
+
+    private function buildLeaveRequests(): array
     {
         try {
             // Never select "photo" column on list queries
@@ -496,6 +616,14 @@ class PresensiDatabaseService
     public function getKontenRekap(?string $month = null, bool $fresh = false): array
     {
         $month = $month ?: Carbon::now(self::TZ)->format('Y-m');
+
+        return $this->rememberPresensi("presensi_db:konten:{$month}", $fresh, function () use ($month) {
+            return $this->buildKontenRekap($month);
+        });
+    }
+
+    private function buildKontenRekap(string $month): array
+    {
         $start = Carbon::createFromFormat('Y-m', $month, self::TZ)->startOfMonth();
         $end = $start->copy()->endOfMonth();
         $startStr = $start->format('Y-m-d');
@@ -614,10 +742,16 @@ class PresensiDatabaseService
             $izin = 0;
             $sakit = 0;
             $absent = 0;
+            $offDays = 0;
             $overtime = 0;
 
             foreach ($daily as $day => $info) {
-                if ($day < $startDate || $day > $endDate || !empty($info['isBeforeJoin']) || !empty($info['isOff'])) {
+                if ($day < $startDate || $day > $endDate || !empty($info['isBeforeJoin'])) {
+                    continue;
+                }
+
+                if (!empty($info['isOff']) || strtolower((string) ($info['status'] ?? '')) === 'off') {
+                    $offDays++;
                     continue;
                 }
 
@@ -652,6 +786,7 @@ class PresensiDatabaseService
                 'totalIzin' => $izin,
                 'totalSakit' => $sakit,
                 'totalAbsent' => $absent,
+                'totalOffDays' => $offDays,
                 'totalOvertimeDays' => $overtime,
                 'presencePercent' => $workDays > 0 ? (int) round(($present / $workDays) * 100) : 0,
             ];

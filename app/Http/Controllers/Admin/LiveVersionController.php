@@ -10,6 +10,8 @@ use App\Models\LeaveRequest;
 use App\Models\OfficeFile;
 use App\Models\Overtime;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class LiveVersionController extends Controller
 {
@@ -21,13 +23,39 @@ class LiveVersionController extends Controller
         ];
 
         try {
-            $parts['att'] = Attendance::count() . ':' . (Attendance::max('timestamp') ?? '');
-            $parts['lv'] = LeaveRequest::count() . ':' . (LeaveRequest::max('requestDate') ?? '');
-            $parts['ot'] = Overtime::count();
-            $parts['kt'] = KontenRecord::count();
+            if (config('session.driver') === 'database') {
+                $parts['sessions'] = DB::table(config('session.table', 'sessions'))
+                    ->whereNotNull('user_id')
+                    ->count();
+            }
         } catch (\Throwable) {
-            $parts['presensi'] = 'offline';
         }
+
+        $connName = (string) config('kantordonattour.presensi_db_connection', 'pgsql');
+        $ttl = $connName === 'pgsql' ? 30 : 4;
+
+        $parts['presensi'] = Cache::remember("kantor:live_version:{$connName}", $ttl, function () use ($connName) {
+            try {
+                $attTable = (new Attendance())->getTable();
+                $lvTable = (new LeaveRequest())->getTable();
+                $otTable = (new Overtime())->getTable();
+                $ktTable = (new KontenRecord())->getTable();
+                $q = config("database.connections.{$connName}.driver") === 'pgsql' ? '"' : '`';
+
+                $row = DB::connection($connName)->selectOne("
+                    SELECT
+                        (SELECT COUNT(*) FROM {$q}{$attTable}{$q}) AS att_c,
+                        (SELECT MAX({$q}timestamp{$q}) FROM {$q}{$attTable}{$q}) AS att_m,
+                        (SELECT COUNT(*) FROM {$q}{$lvTable}{$q}) AS lv_c,
+                        (SELECT COUNT(*) FROM {$q}{$otTable}{$q}) AS ot_c,
+                        (SELECT COUNT(*) FROM {$q}{$ktTable}{$q}) AS kt_c
+                ");
+
+                return $row ? "{$row->att_c}:{$row->att_m}|{$row->lv_c}|{$row->ot_c}|{$row->kt_c}" : 'empty';
+            } catch (\Throwable) {
+                return 'offline';
+            }
+        });
 
         return response()->json([
             'version' => sha1(implode('|', $parts)),

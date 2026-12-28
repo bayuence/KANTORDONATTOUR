@@ -15,7 +15,7 @@ trait UsesPresensiConnection
         $driver = config("database.connections.{$conn}.driver");
         $base = $this->table ?? parent::getTable();
 
-        if (in_array($driver, ['mysql', 'mariadb'], true)) {
+        if (in_array($driver, ['mysql', 'mariadb', 'presensi_bridge'], true)) {
             return strtolower($base);
         }
 

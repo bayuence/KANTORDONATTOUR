@@ -6,9 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreAdminUserRequest;
 use App\Http\Requests\Admin\UpdateAdminUserRequest;
 use App\Models\Admin;
+use App\Models\Division;
+use App\Models\PresensiUser;
 use App\Services\PresensiDatabaseService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class AdminUserController extends Controller
@@ -26,24 +29,34 @@ class AdminUserController extends Controller
         $localByName = $admins->keyBy(fn ($a) => mb_strtolower($a->name));
 
         $presensiDaily = $this->presensiApi->getDailyReport();
+        try {
+            $photosById = PresensiUser::whereNotNull('photo')->pluck('photo', 'id');
+            $divisionOptions = Division::orderBy('name')->get(['id', 'name']);
+        } catch (\Throwable) {
+            $photosById = collect();
+            $divisionOptions = collect();
+        }
+
         $allEmployees = collect($presensiDaily['items'] ?? [])
-            ->map(function ($item) use ($localByName) {
+            ->map(function ($item) use ($localByName, $photosById) {
                 $user = $item['user'] ?? [];
                 $name = (string) ($user['name'] ?? '-');
+                $id = $user['id'] ?? null;
                 $localMatch = $localByName->get(mb_strtolower($name));
                 $dob = $user['dob'] ?? ($localMatch?->dob?->format('Y-m-d'));
 
                 return [
-                    'id' => $user['id'] ?? null,
+                    'id' => $id,
                     'name' => $name,
                     'dob' => $dob,
                     'role' => strtoupper((string) ($user['role'] ?? 'EMPLOYEE')),
                     'division' => $user['division']['name'] ?? 'Tanpa Divisi',
-                    'photo' => $user['photo'] ?? null,
+                    'division_id' => $user['division']['id'] ?? null,
+                    'photo' => $user['photo'] ?? ($id ? $photosById->get($id) : null),
                     'present_today' => !empty($item['inRecord']),
                 ];
             })
-            ->sortBy('name')
+            ->sortBy(fn ($e) => mb_strtolower((string) $e['name']), SORT_NATURAL)
             ->values();
 
         $divisions = $allEmployees->pluck('division')->unique()->sort()->values();
@@ -59,6 +72,7 @@ class AdminUserController extends Controller
             'employees' => $employees,
             'totalEmployees' => $allEmployees->count(),
             'divisions' => $divisions,
+            'divisionOptions' => $divisionOptions,
             'search' => $search,
             'selectedDivision' => $divisionFilter,
             'presensiOnline' => $presensiDaily['ok'] ?? false,
@@ -113,5 +127,66 @@ class AdminUserController extends Controller
         $admin->delete();
 
         return back()->with('success', "Akun {$name} berhasil dihapus.");
+    }
+
+    public function storeEmployee(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'dob' => ['required', 'date_format:Y-m-d'],
+            'role' => ['required', 'in:employee,admin'],
+            'division_id' => ['nullable', 'string', 'max:191'],
+        ]);
+
+        PresensiUser::create([
+            'id' => (string) Str::uuid(),
+            'name' => trim($data['name']),
+            'dob' => $data['dob'],
+            'role' => $data['role'],
+            'divisionId' => $data['division_id'] ?: null,
+            'createdAt' => now('UTC'),
+        ]);
+
+        return back()->with('success', "Akun karyawan {$data['name']} berhasil ditambahkan.");
+    }
+
+    public function updateEmployee(Request $request, string $id): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'dob' => ['required', 'date_format:Y-m-d'],
+            'role' => ['required', 'in:employee,admin'],
+            'division_id' => ['nullable', 'string', 'max:191'],
+        ]);
+
+        $user = PresensiUser::findOrFail($id);
+        $user->update([
+            'name' => trim($data['name']),
+            'dob' => $data['dob'],
+            'role' => $data['role'],
+            'divisionId' => $data['division_id'] ?: null,
+        ]);
+
+        $divisionName = $data['division_id'] ? Division::find($data['division_id'])?->name : null;
+        Admin::where('external_id', $user->id)->update(array_filter([
+            'name' => trim($data['name']),
+            'dob' => $data['dob'],
+            'role' => $data['role'],
+            'division_name' => $divisionName,
+        ], fn ($v) => $v !== null));
+
+        return back()->with('success', "Data karyawan {$user->name} berhasil diperbarui.");
+    }
+
+    public function destroyEmployee(string $id, Request $request): RedirectResponse
+    {
+        if ($request->user()->external_id === $id) {
+            return back()->with('warning', 'Tidak dapat menghapus akun Anda sendiri yang sedang aktif.');
+        }
+
+        $user = PresensiUser::findOrFail($id);
+        $user->update(['role' => 'DELETED']);
+
+        return back()->with('success', "Akun {$user->name} berhasil dihapus dari daftar aktif.");
     }
 }

@@ -26,11 +26,14 @@ class PresensiDatabaseServiceTest extends TestCase
     {
         parent::setUp();
 
-        config(['database.connections.pgsql' => [
-            'driver' => 'sqlite',
-            'database' => ':memory:',
-            'prefix' => '',
-        ]]);
+        config([
+            'kantordonattour.presensi_db_connection' => 'pgsql',
+            'database.connections.pgsql' => [
+                'driver' => 'sqlite',
+                'database' => ':memory:',
+                'prefix' => '',
+            ],
+        ]);
         DB::purge('pgsql');
 
         $schema = Schema::connection('pgsql');
@@ -332,6 +335,12 @@ class PresensiDatabaseServiceTest extends TestCase
         $this->assertSame('kontenrecord', (new KontenRecord())->getTable());
         $this->assertSame('leaverequest', (new LeaveRequest())->getTable());
         $this->assertSame('feesettings', (new FeeSettings())->getTable());
+
+        config(['kantordonattour.presensi_db_connection' => 'presensi_bridge']);
+        $this->assertSame('presensi_bridge', (new PresensiUser())->getConnectionName());
+        $this->assertSame('user', (new PresensiUser())->getTable());
+        $bridgeConn = DB::connection('presensi_bridge');
+        $this->assertInstanceOf(\App\Database\PresensiBridgeConnection::class, $bridgeConn);
     }
 
     public function test_presensi_bridge_requires_bearer_token_and_executes_parameterized_query(): void
@@ -351,6 +360,15 @@ class PresensiDatabaseServiceTest extends TestCase
         $this->withHeader('Authorization', 'Bearer secret-bridge-123')
             ->postJson('/api/presensi-bridge/query', [
                 'sql' => 'SELECT id, name FROM "Division" WHERE id = ?',
+                'params' => ['d-bridge'],
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('rows.0.name', 'Produksi');
+
+        $this->withHeader('Authorization', 'Bearer secret-bridge-123')
+            ->postJson('/api/presensi-bridge/query', [
+                'sql_b64' => base64_encode('SELECT id, name FROM "Division" WHERE id = ?'),
                 'params' => ['d-bridge'],
             ])
             ->assertStatus(200)

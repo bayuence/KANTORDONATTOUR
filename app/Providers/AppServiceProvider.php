@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Database\PresensiBridgeConnection;
 use App\Models\Admin;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -12,7 +13,14 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        DB::extend('presensi_bridge', function (array $config, string $name) {
+            return new PresensiBridgeConnection(
+                fn () => null,
+                $config['database'] ?? 'donattou_hadir',
+                $config['prefix'] ?? '',
+                $config
+            );
+        });
     }
 
     public function boot(): void
@@ -37,7 +45,7 @@ class AppServiceProvider extends ServiceProvider
                         $activeAdmins = Admin::whereIn('id', $activeUserIds)
                             ->where('is_active', true)
                             ->orderBy('name')
-                            ->get(['id', 'name', 'division_name', 'photo_url']);
+                            ->get(['id', 'name', 'division_name', 'photo_url', 'last_login_at']);
                     }
                 }
             } catch (\Throwable) {
