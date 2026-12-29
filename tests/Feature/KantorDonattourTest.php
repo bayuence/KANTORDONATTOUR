@@ -470,7 +470,11 @@ class KantorDonattourTest extends TestCase
             ->assertSee('MITARASA10')
             ->assertSee('Diskon Ayam 10%');
 
-        $token = (string) config('kantordonattour.deploy_hook_token');
+        $token = 'test-bridge-secret';
+        config([
+            'kantordonattour.deploy_hook_token' => $token,
+            'kantordonattour.presensi_bridge_secret' => $token,
+        ]);
 
         $this->withToken($token)
             ->getJson('/api/voucher/check?code=MITARASA10&unit=ayam-goreng-bawang-putih&subtotal=50000')
@@ -506,7 +510,8 @@ class KantorDonattourTest extends TestCase
     {
         $this->getJson('/api/kantor-bridge/health')->assertUnauthorized();
 
-        $token = (string) config('kantordonattour.presensi_bridge_secret');
+        $token = 'test-bridge-secret';
+        config(['kantordonattour.presensi_bridge_secret' => $token]);
 
         $this->withToken($token)
             ->getJson('/api/kantor-bridge/health')
