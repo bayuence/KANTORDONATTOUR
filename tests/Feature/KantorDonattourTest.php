@@ -508,10 +508,10 @@ class KantorDonattourTest extends TestCase
 
     public function test_kantor_bridge_requires_bearer_token_and_executes_query(): void
     {
-        $this->getJson('/api/kantor-bridge/health')->assertUnauthorized();
-
         $token = 'test-bridge-secret';
         config(['kantordonattour.presensi_bridge_secret' => $token]);
+
+        $this->getJson('/api/kantor-bridge/health')->assertUnauthorized();
 
         $this->withToken($token)
             ->getJson('/api/kantor-bridge/health')
