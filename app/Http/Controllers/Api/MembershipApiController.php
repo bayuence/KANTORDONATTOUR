@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Member;
+use App\Models\MemberReward;
 use App\Models\MemberTransaction;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -26,22 +27,52 @@ class MembershipApiController extends Controller
         }
 
         MemberTransaction::ensureTableExists();
+        MemberReward::ensureTableExists();
 
         $phone = trim((string) $request->query('phone', ''));
-        if ($phone === '') {
-            return response()->json(['ok' => false, 'error' => 'Parameter phone wajib diisi.'], 422);
+        $queryStr = trim((string) $request->query('q', $phone));
+        $unit = trim((string) $request->query('unit', ''));
+
+        if ($queryStr === '') {
+            return response()->json(['ok' => false, 'error' => 'Parameter phone atau q wajib diisi.'], 422);
         }
 
         $member = Member::withCount('transactions')
             ->withSum('transactions', 'amount')
-            ->where('phone', $phone)
+            ->where('phone', $queryStr)
+            ->orWhere('name', 'like', "%{$queryStr}%")
             ->first();
 
         if (!$member) {
             return response()->json(['ok' => false, 'error' => 'Member tidak ditemukan.'], 404);
         }
 
+        $visits = (int) ($member->transactions_count ?? 0);
         $spent = (int) ($member->transactions_sum_amount ?? 0);
+
+        $rewards = MemberReward::query()
+            ->where('is_active', true)
+            ->when($unit !== '', function ($q) use ($unit) {
+                $q->whereIn('business_unit', ['all', $unit]);
+            })
+            ->orderBy('min_transactions')
+            ->orderBy('min_spent')
+            ->get()
+            ->map(function (MemberReward $rw) use ($visits, $spent) {
+                $meetsTx = $rw->min_transactions <= 0 || $visits >= $rw->min_transactions;
+                $meetsSpent = $rw->min_spent <= 0 || $spent >= $rw->min_spent;
+
+                return [
+                    'id' => $rw->id,
+                    'reward_name' => $rw->reward_name,
+                    'items' => $rw->rewardItemsList(),
+                    'min_transactions' => $rw->min_transactions,
+                    'min_spent' => $rw->min_spent,
+                    'business_unit' => $rw->business_unit,
+                    'eligible' => $meetsTx && $meetsSpent,
+                ];
+            })
+            ->values();
 
         return response()->json([
             'ok' => true,
@@ -49,9 +80,10 @@ class MembershipApiController extends Controller
                 'id' => $member->id,
                 'name' => $member->name,
                 'phone' => $member->phone,
-                'total_visits' => (int) ($member->transactions_count ?? 0),
+                'total_visits' => $visits,
                 'total_spent' => $spent,
             ],
+            'rewards' => $rewards,
         ]);
     }
 

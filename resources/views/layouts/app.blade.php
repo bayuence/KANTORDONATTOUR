@@ -257,10 +257,30 @@
                 </div>
             </div>
 
-            <a href="{{ route('admin.voucher.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('admin.voucher.*') ? 'bg-white text-zinc-900 font-semibold shadow-xs ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}">
-                <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.voucher.*') ? 'text-zinc-900' : 'text-zinc-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/></svg>
-                Voucher
-            </a>
+            <div class="sidebar-group space-y-1">
+                <button
+                    type="button"
+                    onclick="toggleSidebarSubmenu('voucher-submenu', 'voucher-submenu-arrow')"
+                    class="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl transition cursor-pointer {{ request()->routeIs('admin.voucher.*') ? 'bg-white text-zinc-900 font-semibold shadow-xs ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}"
+                >
+                    <span class="flex items-center gap-3">
+                        <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.voucher.*') ? 'text-zinc-900' : 'text-zinc-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/></svg>
+                        <span>Voucher</span>
+                    </span>
+                    <svg id="voucher-submenu-arrow" class="w-3.5 h-3.5 text-zinc-400 transition-transform {{ request()->routeIs('admin.voucher.*') ? 'rotate-180' : '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div id="voucher-submenu" class="ml-4 pl-3 border-l border-zinc-200/90 space-y-0.5 {{ request()->routeIs('admin.voucher.*') ? '' : 'hidden' }}">
+                    <a href="{{ route('admin.voucher.index') }}" class="sidebar-sub-item block px-2.5 py-1.5 rounded-lg text-xs transition {{ request()->routeIs('admin.voucher.index') ? 'bg-zinc-200/80 text-zinc-900 font-semibold' : 'text-zinc-600 hover:bg-zinc-200/45 hover:text-zinc-900' }}">
+                        Atur Voucher
+                    </a>
+                    <a href="{{ route('admin.voucher.aktif') }}" class="sidebar-sub-item block px-2.5 py-1.5 rounded-lg text-xs transition {{ request()->routeIs('admin.voucher.aktif') ? 'bg-zinc-200/80 text-zinc-900 font-semibold' : 'text-zinc-600 hover:bg-zinc-200/45 hover:text-zinc-900' }}">
+                        Voucher Aktif
+                    </a>
+                    <a href="{{ route('admin.voucher.riwayat') }}" class="sidebar-sub-item block px-2.5 py-1.5 rounded-lg text-xs transition {{ request()->routeIs('admin.voucher.riwayat') ? 'bg-zinc-200/80 text-zinc-900 font-semibold' : 'text-zinc-600 hover:bg-zinc-200/45 hover:text-zinc-900' }}">
+                        Riwayat Voucher
+                    </a>
+                </div>
+            </div>
 
             <div class="sidebar-group space-y-1">
                 <button

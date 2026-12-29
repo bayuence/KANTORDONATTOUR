@@ -445,4 +445,60 @@ class KantorDonattourTest extends TestCase
         $this->actingAs($admin)->delete("/kantor/membership/reward/{$reward->id}")->assertRedirect();
         $this->assertDatabaseMissing('member_rewards', ['id' => $reward->id]);
     }
+
+    public function test_voucher_aktif_riwayat_and_kasir_apis_work(): void
+    {
+        $admin = Admin::where('name', 'ence')->firstOrFail();
+
+        $voucher = \App\Models\Voucher::create([
+            'code' => 'MITARASA10',
+            'name' => 'Diskon Ayam 10%',
+            'discount_type' => 'percent',
+            'discount_value' => 10,
+            'max_discount' => 20000,
+            'min_purchase' => 25000,
+            'quota' => 50,
+            'applicable_unit' => 'ayam-goreng-bawang-putih',
+            'starts_at' => now('Asia/Jakarta')->subHour()->format('Y-m-d H:i:s'),
+            'ends_at' => now('Asia/Jakarta')->addDays(2)->format('Y-m-d H:i:s'),
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/kantor/voucher/aktif')
+            ->assertOk()
+            ->assertSee('MITARASA10')
+            ->assertSee('Diskon Ayam 10%');
+
+        $token = (string) config('kantordonattour.deploy_hook_token');
+
+        $this->withToken($token)
+            ->getJson('/api/voucher/check?code=MITARASA10&unit=ayam-goreng-bawang-putih&subtotal=50000')
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('discount_amount', 5000)
+            ->assertJsonPath('final_total', 45000);
+
+        $this->withToken($token)
+            ->postJson('/api/voucher/redeem', [
+                'code' => 'MITARASA10',
+                'business_unit' => 'ayam-goreng-bawang-putih',
+                'order_ref' => 'AGM-001',
+                'customer_name' => 'Budi',
+                'subtotal' => 50000,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('discount_amount', 5000)
+            ->assertJsonPath('remaining_quota', 49);
+
+        $this->assertSame(1, $voucher->fresh()->used_count);
+
+        $this->actingAs($admin)
+            ->get('/kantor/voucher/riwayat')
+            ->assertOk()
+            ->assertSee('MITARASA10')
+            ->assertSee('AGM-001')
+            ->assertSee('Budi');
+    }
 }

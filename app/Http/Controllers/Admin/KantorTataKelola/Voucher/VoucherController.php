@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin\KantorTataKelola\Voucher;
 
 use App\Http\Controllers\Controller;
 use App\Models\Voucher;
+use App\Models\VoucherUsage;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -150,5 +151,81 @@ class VoucherController extends Controller
         $voucher->delete();
 
         return back()->with('status', 'Voucher berhasil dihapus.');
+    }
+
+    public function aktif(Request $request): View
+    {
+        VoucherUsage::ensureTableExists();
+
+        $unitFilter = $request->input('unit', 'all');
+
+        $vouchers = Voucher::withSum('usages', 'discount_amount')
+            ->when($unitFilter !== 'all', fn ($q) => $q->where('applicable_unit', $unitFilter))
+            ->orderBy('ends_at')
+            ->get()
+            ->filter(fn (Voucher $v) => in_array($v->runtimeStatus(), ['active', 'scheduled'], true))
+            ->values();
+
+        $totalUsages = $vouchers->sum('used_count');
+        $totalDiscountGiven = $vouchers->sum(fn (Voucher $v) => (int) ($v->usages_sum_discount_amount ?? 0));
+        $activeCount = $vouchers->filter(fn (Voucher $v) => $v->runtimeStatus() === 'active')->count();
+        $scheduledCount = $vouchers->filter(fn (Voucher $v) => $v->runtimeStatus() === 'scheduled')->count();
+
+        return view('admin.kantor-tata-kelola.voucher.aktif', [
+            'vouchers' => $vouchers,
+            'units' => self::UNITS,
+            'unitFilter' => $unitFilter,
+            'activeCount' => $activeCount,
+            'scheduledCount' => $scheduledCount,
+            'totalUsages' => $totalUsages,
+            'totalDiscountGiven' => $totalDiscountGiven,
+        ]);
+    }
+
+    public function riwayat(Request $request): View
+    {
+        VoucherUsage::ensureTableExists();
+
+        $search = trim($request->string('q')->toString());
+        $unitFilter = $request->input('unit', 'all');
+        $from = $request->input('from');
+        $to = $request->input('to');
+
+        $query = VoucherUsage::with('voucher')->latest('used_at');
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('voucher_code', 'like', "%{$search}%")
+                  ->orWhere('order_ref', 'like', "%{$search}%")
+                  ->orWhere('customer_name', 'like', "%{$search}%")
+                  ->orWhere('member_phone', 'like', "%{$search}%");
+            });
+        }
+        if ($unitFilter !== 'all') {
+            $query->where('business_unit', $unitFilter);
+        }
+        if ($from) {
+            $query->where('used_at', '>=', $from . ' 00:00:00');
+        }
+        if ($to) {
+            $query->where('used_at', '<=', $to . ' 23:59:59');
+        }
+
+        $totalUsages = (clone $query)->count();
+        $totalDiscount = (int) (clone $query)->sum('discount_amount');
+        $totalFinal = (int) (clone $query)->sum('final_total');
+        $usages = $query->paginate(30)->withQueryString();
+
+        return view('admin.kantor-tata-kelola.voucher.riwayat', [
+            'usages' => $usages,
+            'units' => self::UNITS,
+            'search' => $search,
+            'unitFilter' => $unitFilter,
+            'from' => $from,
+            'to' => $to,
+            'totalUsages' => $totalUsages,
+            'totalDiscount' => $totalDiscount,
+            'totalFinal' => $totalFinal,
+        ]);
     }
 }

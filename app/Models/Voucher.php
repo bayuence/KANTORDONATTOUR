@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
@@ -96,5 +97,10 @@ class Voucher extends Model
         }
 
         return 'active';
+    }
+
+    public function usages(): HasMany
+    {
+        return $this->hasMany(VoucherUsage::class, 'voucher_id')->latest('used_at');
     }
 }

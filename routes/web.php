@@ -142,6 +142,8 @@ Route::middleware(['auth', 'admin'])
 
         // Kantor & Tata Kelola -> Voucher
         Route::get('/voucher', [VoucherController::class, 'index'])->name('voucher.index');
+        Route::get('/voucher/aktif', [VoucherController::class, 'aktif'])->name('voucher.aktif');
+        Route::get('/voucher/riwayat', [VoucherController::class, 'riwayat'])->name('voucher.riwayat');
         Route::post('/voucher', [VoucherController::class, 'store'])->name('voucher.store');
         Route::put('/voucher/{voucher}', [VoucherController::class, 'update'])->name('voucher.update');
         Route::patch('/voucher/{voucher}/toggle', [VoucherController::class, 'toggle'])->name('voucher.toggle');

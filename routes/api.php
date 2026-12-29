@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\DeployHookController;
 use App\Http\Controllers\Api\MembershipApiController;
 use App\Http\Controllers\Api\PresensiBridgeController;
 use App\Http\Controllers\Api\PublicCmsController;
+use App\Http\Controllers\Api\VoucherApiController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('public')->name('api.public.')->group(function () {
@@ -25,4 +26,9 @@ Route::post('/deploy/migrate', [DeployHookController::class, 'migrate'])->name('
 Route::prefix('membership')->name('api.membership.')->group(function () {
     Route::get('/lookup', [MembershipApiController::class, 'lookup'])->name('lookup');
     Route::post('/transactions', [MembershipApiController::class, 'recordTransaction'])->name('transactions.store');
+});
+
+Route::prefix('voucher')->name('api.voucher.')->group(function () {
+    Route::match(['get', 'post'], '/check', [VoucherApiController::class, 'check'])->name('check');
+    Route::post('/redeem', [VoucherApiController::class, 'redeem'])->name('redeem');
 });
