@@ -307,5 +307,15 @@ class PresensiAdminSubmenusTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('admin.documents.preview', $archivedFile))
             ->assertOk();
+
+        // Moving report removes it from Terima Laporan queue while preserving archived file
+        $this->actingAs($this->admin)
+            ->post("/kantor/terima-laporan/kehadiran/{$report->id}/archive", [
+                'folder_id' => $folder->id,
+                'move' => 1,
+            ])
+            ->assertRedirect(route('admin.terima-laporan.kehadiran'));
+
+        $this->assertDatabaseMissing('kantor_reports', ['id' => $report->id]);
     }
 }

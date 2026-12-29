@@ -162,7 +162,7 @@
                                 — Catatan: <em>"{{ $rep->receipt_note }}"</em>
                             @endif
                         </div>
-                        <form method="POST" action="{{ route('admin.terima-laporan.kehadiran.archive', $rep) }}" class="flex items-center gap-2">
+                        <form method="POST" action="{{ route('admin.terima-laporan.kehadiran.archive', $rep) }}" class="flex flex-wrap items-center gap-2">
                             @csrf
                             <select name="folder_id" class="rounded-xl border border-zinc-200 px-2.5 py-1.5 text-[11px] text-zinc-900">
                                 @foreach($archiveFolders ?? [] as $node)
@@ -172,8 +172,11 @@
                                     </option>
                                 @endforeach
                             </select>
-                            <button type="submit" class="rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-700 cursor-pointer whitespace-nowrap">
-                                Simpan ke File Manager
+                            <button type="submit" name="move" value="0" class="rounded-xl border border-emerald-600 bg-white px-3 py-1.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50 cursor-pointer whitespace-nowrap">
+                                Simpan Salinan
+                            </button>
+                            <button type="submit" name="move" value="1" onclick="return confirm('Pindahkan laporan ini ke folder File Manager? (Laporan akan dipindah dari daftar Terima Laporan)')" class="rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-700 cursor-pointer whitespace-nowrap">
+                                Pindah ke File Manager
                             </button>
                         </form>
                     </div>

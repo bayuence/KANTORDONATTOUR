@@ -112,8 +112,19 @@ class LaporanKehadiranController extends Controller
 
         $fileService->saveGeneratedReport($folder, $filename, $html, $request->user(), $request);
 
+        if ($request->boolean('move')) {
+            $report->delete();
+
+            return redirect()
+                ->route('admin.terima-laporan.kehadiran')
+                ->with([
+                    'status' => "Laporan berhasil dipindahkan ke folder \"{$folder->name}\" di File & Dokumen Kantor.",
+                    'archived_folder_id' => $folder->id,
+                ]);
+        }
+
         return back()->with([
-            'status' => "Laporan berhasil diarsipkan ke folder \"{$folder->name}\" di File & Dokumen Kantor.",
+            'status' => "Laporan berhasil disimpan ke folder \"{$folder->name}\" di File & Dokumen Kantor.",
             'archived_folder_id' => $folder->id,
         ]);
     }

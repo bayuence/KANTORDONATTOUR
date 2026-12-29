@@ -14,6 +14,17 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Build frontend assets (Vite)
+        run: |
+          npm ci
+          npm run build
+
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
@@ -30,17 +41,6 @@ jobs:
 
       - name: Prepare production Composer dependencies
         run: composer install --no-dev --optimize-autoloader --no-interaction
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-
-      - name: Build frontend assets (Vite)
-        run: |
-          npm ci
-          npm run build
 
       - name: Sync only changed files to DirectAdmin via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
