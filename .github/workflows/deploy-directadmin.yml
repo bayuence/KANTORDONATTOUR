@@ -7,7 +7,7 @@ on:
 
 jobs:
   deploy:
-    name: Build & Deploy via FTP
+    name: Test, Build & Deploy via FTP
     runs-on: ubuntu-latest
 
     steps:
@@ -18,10 +18,17 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: mbstring, pdo_pgsql, pgsql, pdo_mysql, curl, zip, gd
+          extensions: mbstring, pdo_pgsql, pgsql, pdo_mysql, pdo_sqlite, sqlite3, curl, zip, gd
           tools: composer:v2
 
-      - name: Install Composer dependencies (production)
+      - name: Install Composer dependencies & Run Artisan Tests
+        run: |
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          php artisan key:generate --force
+          php artisan test --no-interaction
+
+      - name: Prepare production Composer dependencies
         run: composer install --no-dev --optimize-autoloader --no-interaction
 
       - name: Setup Node.js
@@ -57,3 +64,15 @@ jobs:
             storage/app/kantor_files/**
             database/database.sqlite
             tests/**
+
+      - name: Run remote Artisan migrate & optimize:clear on DirectAdmin
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_HOOK_TOKEN }}
+        run: |
+          if [ -z "$DEPLOY_TOKEN" ]; then
+            echo "DEPLOY_HOOK_TOKEN belum diset di GitHub Secrets, lewati remote migrate."
+            exit 0
+          fi
+          curl --fail --show-error --silent -X POST "https://kantor.donattour.com/api/deploy/migrate" \
+            -H "Authorization: Bearer $DEPLOY_TOKEN" \
+            -H "Accept: application/json"

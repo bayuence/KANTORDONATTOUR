@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\DeployHookController;
 use App\Http\Controllers\Api\PresensiBridgeController;
 use App\Http\Controllers\Api\PublicCmsController;
 use Illuminate\Support\Facades\Route;
@@ -17,3 +18,5 @@ Route::prefix('presensi-bridge')->name('api.presensi-bridge.')->group(function (
     Route::get('/health', [PresensiBridgeController::class, 'health'])->name('health');
     Route::match(['get', 'post'], '/query', [PresensiBridgeController::class, 'query'])->name('query');
 });
+
+Route::post('/deploy/migrate', [DeployHookController::class, 'migrate'])->name('api.deploy.migrate');

@@ -13,6 +13,7 @@ return [
 
     'presensi_db_connection' => env('PRESENSI_DB_CONNECTION', 'pgsql'),
     'presensi_bridge_secret' => env('PRESENSI_BRIDGE_SECRET', ''),
+    'deploy_hook_token' => env('DEPLOY_HOOK_TOKEN', env('PRESENSI_BRIDGE_SECRET', '')),
 
     'supabase' => [
         'direct_login' => (bool) env('SUPABASE_DIRECT_LOGIN', true),

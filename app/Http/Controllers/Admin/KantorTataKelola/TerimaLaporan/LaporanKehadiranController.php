@@ -15,6 +15,7 @@ class LaporanKehadiranController extends Controller
 {
     public function index(Request $request): View
     {
+        KantorReport::ensureTableExists();
         $defaultFolder = OfficeFolder::ensureDefaultLaporanHierarchy($request->user()?->id);
         $archiveFolders = OfficeFolder::flatTree();
 
