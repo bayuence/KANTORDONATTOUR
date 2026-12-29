@@ -37,40 +37,68 @@
 
     {{-- 2-Pane File Explorer --}}
     <div class="grid grid-cols-1 lg:grid-cols-4 gap-5 items-start">
-        {{-- Left Pane: Hierarchical Folder Tree --}}
+        {{-- Left Pane: Hierarchical Folder Tree (Drag & Drop Enabled) --}}
         <div class="bg-white rounded-2xl border border-zinc-200/80 p-4 shadow-xs lg:sticky lg:top-20">
-            <div class="flex items-center justify-between pb-3 mb-2 border-b border-zinc-100">
-                <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-500">Hirarki Folder</h2>
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-zinc-100">
+                <div>
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-500">Hirarki Folder</h2>
+                    <p class="text-[10px] text-zinc-400 mt-0.5">Tarik &amp; lepas untuk pindah / buat sub</p>
+                </div>
                 <span class="text-[11px] text-zinc-400">{{ count($treeFolders) }} folder</span>
             </div>
 
+            @php
+                $leftByParent = [];
+                foreach ($treeFolders as $n) {
+                    $pid = (int) ($n['folder']->parent_id ?? 0);
+                    $leftByParent[$pid][] = $n;
+                }
+                $renderSidebarTree = function (int $parentId, int $depth) use (&$renderSidebarTree, $leftByParent, $currentFolder, $selectedDivision): string {
+                    $items = $leftByParent[$parentId] ?? [];
+                    if (empty($items)) return '';
+                    $html = '';
+                    foreach ($items as $node) {
+                        $f = $node['folder'];
+                        $childrenHtml = $renderSidebarTree((int) $f->id, $depth + 1);
+                        $hasChildren = $childrenHtml !== '';
+                        $isActive = $currentFolder && $currentFolder->id === $f->id;
+                        $padLeft = 8 + ($depth * 14);
+                        $url = route('admin.documents.index', array_filter(['folder' => $f->id, 'division' => $selectedDivision]));
+
+                        $html .= '<div class="tree-node">';
+                        $html .= '<div draggable="true" data-drag-type="folder" data-folder-id="' . e($f->id) . '" ondragstart="fmDragStart(event)" ondragover="fmDragOver(event)" ondragleave="fmDragLeave(event)" ondrop="fmDropOnFolder(event, ' . e($f->id) . ')" style="padding-left:' . $padLeft . 'px" class="fm-drop-target flex items-center justify-between pr-2 py-1.5 rounded-xl transition cursor-grab active:cursor-grabbing ' . ($isActive ? 'bg-zinc-100 text-zinc-900 font-semibold ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-100/70 hover:text-zinc-900') . '">';
+                        $html .= '<span class="flex items-center gap-1 min-w-0 flex-1">';
+                        if ($hasChildren) {
+                            $html .= '<button type="button" onclick="toggleTreeBranch(this)" class="p-0.5 rounded hover:bg-zinc-200/70 text-zinc-400 transition-transform duration-150 rotate-90 cursor-pointer shrink-0"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg></button>';
+                        } else {
+                            $html .= '<span class="w-4 shrink-0"></span>';
+                        }
+                        $html .= '<a href="' . e($url) . '" draggable="false" class="flex items-center gap-1.5 min-w-0 flex-1">';
+                        $html .= '<svg class="w-3.5 h-3.5 shrink-0 text-amber-500" fill="currentColor" viewBox="0 0 20 20"><path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"/></svg>';
+                        $html .= '<span class="truncate">' . e($f->name) . '</span>';
+                        $html .= '</a></span>';
+                        $html .= '<span class="text-[10px] px-1.5 py-0.5 rounded-md shrink-0 ml-1 ' . ($isActive ? 'bg-white text-zinc-700 ring-1 ring-zinc-200/80' : 'bg-zinc-100 text-zinc-500') . '">' . e($f->files_count) . '</span>';
+                        $html .= '</div>';
+                        if ($hasChildren) {
+                            $html .= '<div class="tree-children space-y-0.5 mt-0.5">' . $childrenHtml . '</div>';
+                        }
+                        $html .= '</div>';
+                    }
+                    return $html;
+                };
+            @endphp
+
             <div class="space-y-0.5 max-h-[65vh] overflow-y-auto text-xs">
                 <a href="{{ route('admin.documents.index', $selectedDivision ? ['division' => $selectedDivision] : []) }}"
-                   class="flex items-center justify-between px-2.5 py-2 rounded-xl transition {{ !$currentFolder ? 'bg-zinc-900 text-white font-semibold' : 'text-zinc-700 hover:bg-zinc-100' }}">
+                   ondragover="fmDragOver(event)" ondragleave="fmDragLeave(event)" ondrop="fmDropOnFolder(event, null)"
+                   class="fm-drop-target flex items-center justify-between px-2.5 py-2 rounded-xl transition {{ !$currentFolder ? 'bg-zinc-100 text-zinc-900 font-semibold ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-100/70 hover:text-zinc-900' }}">
                     <span class="flex items-center gap-2 truncate">
-                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                        <svg class="w-4 h-4 shrink-0 text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
                         <span>Root Kantor</span>
                     </span>
                 </a>
 
-                @foreach($treeFolders as $node)
-                    @php
-                        $f = $node['folder'];
-                        $isActive = $currentFolder && $currentFolder->id === $f->id;
-                        $padLeft = 10 + ($node['depth'] * 14);
-                    @endphp
-                    <a href="{{ route('admin.documents.index', array_filter(['folder' => $f->id, 'division' => $selectedDivision])) }}"
-                       style="padding-left: {{ $padLeft }}px"
-                       class="flex items-center justify-between pr-2.5 py-1.5 rounded-xl transition {{ $isActive ? 'bg-zinc-900 text-white font-semibold' : 'text-zinc-700 hover:bg-zinc-100' }}">
-                        <span class="flex items-center gap-1.5 min-w-0">
-                            <svg class="w-3.5 h-3.5 shrink-0 {{ $isActive ? 'text-amber-300' : 'text-amber-500' }}" fill="currentColor" viewBox="0 0 20 20"><path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"/></svg>
-                            <span class="truncate">{{ $f->name }}</span>
-                        </span>
-                        <span class="text-[10px] px-1.5 py-0.5 rounded-md {{ $isActive ? 'bg-zinc-700 text-zinc-200' : 'bg-zinc-100 text-zinc-500' }}">
-                            {{ $f->files_count }}
-                        </span>
-                    </a>
-                @endforeach
+                {!! $renderSidebarTree(0, 0) !!}
             </div>
         </div>
 
@@ -115,8 +143,15 @@
 
                     <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                         @forelse($folders as $folder)
-                            <div class="group rounded-xl border border-zinc-200/80 p-3.5 hover:border-zinc-400 hover:bg-zinc-50/50 transition flex items-start justify-between gap-2">
-                                <a href="{{ route('admin.documents.index', ['folder' => $folder->id]) }}" class="flex items-start gap-3 min-w-0 flex-1">
+                            <div draggable="true"
+                                 data-drag-type="folder"
+                                 data-folder-id="{{ $folder->id }}"
+                                 ondragstart="fmDragStart(event)"
+                                 ondragover="fmDragOver(event)"
+                                 ondragleave="fmDragLeave(event)"
+                                 ondrop="fmDropOnFolder(event, {{ $folder->id }})"
+                                 class="fm-drop-target group rounded-xl border border-zinc-200/80 p-3.5 hover:border-zinc-400 hover:bg-zinc-50/50 transition flex items-start justify-between gap-2 cursor-grab active:cursor-grabbing">
+                                <a href="{{ route('admin.documents.index', ['folder' => $folder->id]) }}" draggable="false" class="flex items-start gap-3 min-w-0 flex-1">
                                     <svg class="w-8 h-8 text-amber-500 shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20"><path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"/></svg>
                                     <div class="min-w-0">
                                         <div class="font-bold text-xs text-zinc-900 group-hover:underline truncate">{{ $folder->name }}</div>
@@ -157,7 +192,11 @@
                         </thead>
                         <tbody class="divide-y divide-zinc-100">
                             @forelse($files as $file)
-                                <tr class="hover:bg-zinc-50/70">
+                                <tr draggable="true"
+                                    data-drag-type="file"
+                                    data-file-id="{{ $file->id }}"
+                                    ondragstart="fmDragStart(event)"
+                                    class="hover:bg-zinc-50/70 cursor-grab active:cursor-grabbing">
                                     <td class="py-2.5 pr-3 font-semibold text-zinc-900">
                                         <span class="inline-flex items-center gap-1.5">
                                             <span class="px-1.5 py-0.5 rounded bg-zinc-100 text-[10px] font-bold uppercase text-zinc-600">{{ $file->extension ?: 'FILE' }}</span>
@@ -217,15 +256,13 @@
             @csrf
             <div>
                 <label class="block font-semibold text-zinc-700 mb-1">Lokasi Induk (Parent Folder)</label>
-                <select name="parent_id" class="w-full rounded-xl border border-zinc-200 px-3 py-2">
-                    <option value="">/ Root Kantor (Folder Utama)</option>
-                    @foreach($allTreeFolders as $node)
-                        @php $f = $node['folder']; @endphp
-                        <option value="{{ $f->id }}" {{ ($currentFolder?->id === $f->id) ? 'selected' : '' }}>
-                            {{ str_repeat('— ', $node['depth']) }}{{ $node['path'] }}
-                        </option>
-                    @endforeach
-                </select>
+                @include('admin.kantor-tata-kelola.file-dokumen._tree-picker', [
+                    'pickerId' => 'fm-create-picker',
+                    'inputName' => 'parent_id',
+                    'selectedId' => $currentFolder?->id,
+                    'allowRoot' => true,
+                    'treeFolders' => $allTreeFolders,
+                ])
             </div>
             <div>
                 <label class="block font-semibold text-zinc-700 mb-1">Nama Folder *</label>
@@ -255,14 +292,13 @@
             @csrf
             <div>
                 <label class="block font-semibold text-zinc-700 mb-1">Simpan ke Folder *</label>
-                <select name="folder_id" required class="w-full rounded-xl border border-zinc-200 px-3 py-2">
-                    @foreach($allTreeFolders as $node)
-                        @php $f = $node['folder']; @endphp
-                        <option value="{{ $f->id }}" {{ ($currentFolder?->id === $f->id) ? 'selected' : '' }}>
-                            {{ $node['path'] }} [{{ $f->division }}]
-                        </option>
-                    @endforeach
-                </select>
+                @include('admin.kantor-tata-kelola.file-dokumen._tree-picker', [
+                    'pickerId' => 'fm-upload-picker',
+                    'inputName' => 'folder_id',
+                    'selectedId' => $currentFolder?->id ?? ($allTreeFolders[0]['folder']->id ?? null),
+                    'allowRoot' => false,
+                    'treeFolders' => $allTreeFolders,
+                ])
             </div>
             <div>
                 <label class="block font-semibold text-zinc-700 mb-1">Pilih File *</label>
@@ -311,12 +347,13 @@
             @csrf @method('PATCH')
             <div>
                 <label class="block font-semibold text-zinc-700 mb-1">Pilih Folder Tujuan</label>
-                <select id="fm-move-target" name="target_folder_id" required class="w-full rounded-xl border border-zinc-200 px-3 py-2">
-                    @foreach($allTreeFolders as $node)
-                        @php $f = $node['folder']; @endphp
-                        <option value="{{ $f->id }}">{{ $node['path'] }} [{{ $f->division }}]</option>
-                    @endforeach
-                </select>
+                @include('admin.kantor-tata-kelola.file-dokumen._tree-picker', [
+                    'pickerId' => 'fm-move-picker',
+                    'inputName' => 'target_folder_id',
+                    'selectedId' => $currentFolder?->id ?? ($allTreeFolders[0]['folder']->id ?? null),
+                    'allowRoot' => false,
+                    'treeFolders' => $allTreeFolders,
+                ])
             </div>
             <div class="flex justify-end gap-2 pt-2">
                 <button type="button" onclick="closeFmModal('fm-move-modal')" class="rounded-xl border border-zinc-200 px-4 py-2 font-semibold text-zinc-700 cursor-pointer">Batal</button>
@@ -344,8 +381,102 @@
     function openMoveFileModal(id, name, currentFolderId) {
         document.getElementById('fm-move-form').action = '/kantor/dokumen/' + id + '/move';
         document.getElementById('fm-move-filename').textContent = name;
-        document.getElementById('fm-move-target').value = currentFolderId;
+        const row = document.querySelector('#fm-move-picker-box .tree-row[data-folder-id="' + currentFolderId + '"]');
+        if (row) selectTreePickerNode('fm-move-picker', currentFolderId, row);
         openFmModal('fm-move-modal');
+    }
+    function toggleTreeBranch(btn) {
+        const node = btn.closest('.tree-node');
+        const children = node?.querySelector(':scope > .tree-children');
+        if (!children) return;
+        const hidden = children.classList.toggle('hidden');
+        btn.classList.toggle('rotate-90', !hidden);
+    }
+    function selectTreePickerNode(pickerId, folderId, rowEl) {
+        const input = document.getElementById(pickerId + '-input');
+        if (input) input.value = folderId;
+        const box = document.getElementById(pickerId + '-box');
+        if (!box) return;
+        box.querySelectorAll('.tree-row').forEach(r => {
+            const active = r === rowEl;
+            r.classList.toggle('bg-zinc-100', active);
+            r.classList.toggle('text-zinc-900', active);
+            r.classList.toggle('font-semibold', active);
+            r.classList.toggle('ring-1', active);
+            r.classList.toggle('ring-zinc-200/80', active);
+            r.classList.toggle('text-zinc-600', !active);
+            r.classList.toggle('hover:bg-zinc-100/70', !active);
+        });
+    }
+
+    let fmDragPayload = null;
+    function fmDragStart(e) {
+        const el = e.currentTarget;
+        fmDragPayload = {
+            type: el.dataset.dragType,
+            folderId: el.dataset.folderId || null,
+            fileId: el.dataset.fileId || null,
+        };
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', JSON.stringify(fmDragPayload));
+    }
+
+    function fmDragOver(e) {
+        if (!fmDragPayload) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        e.currentTarget.classList.add('ring-2', 'ring-amber-400', 'bg-amber-50/70');
+    }
+
+    function fmDragLeave(e) {
+        e.currentTarget.classList.remove('ring-2', 'ring-amber-400', 'bg-amber-50/70');
+    }
+
+    async function fmDropOnFolder(e, targetFolderId) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.currentTarget.classList.remove('ring-2', 'ring-amber-400', 'bg-amber-50/70');
+
+        const payload = fmDragPayload;
+        fmDragPayload = null;
+        if (!payload) return;
+
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+        if (payload.type === 'folder' && payload.folderId) {
+            if (String(payload.folderId) === String(targetFolderId)) return;
+            const res = await fetch('/kantor/dokumen/folders/' + encodeURIComponent(payload.folderId) + '/move', {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrf,
+                },
+                body: JSON.stringify({ parent_id: targetFolderId }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.ok) {
+                alert(data.error || 'Gagal memindahkan folder.');
+                return;
+            }
+            window.location.reload();
+        } else if (payload.type === 'file' && payload.fileId && targetFolderId) {
+            const res = await fetch('/kantor/dokumen/' + encodeURIComponent(payload.fileId) + '/move', {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrf,
+                },
+                body: JSON.stringify({ target_folder_id: targetFolderId }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.ok) {
+                alert(data.error || 'Gagal memindahkan file.');
+                return;
+            }
+            window.location.reload();
+        }
     }
 </script>
 @endsection

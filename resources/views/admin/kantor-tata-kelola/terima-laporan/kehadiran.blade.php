@@ -89,6 +89,9 @@
                     </div>
 
                     <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="openArchiveModal(@js(route('admin.terima-laporan.kehadiran.archive', $rep)), @js($rep->title))" class="rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 transition cursor-pointer">
+                            Simpan / Pindah ke Folder
+                        </button>
                         <a href="{{ route('admin.terima-laporan.kehadiran.show', $rep) }}" class="rounded-xl bg-zinc-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 transition">
                             Buka Laporan
                         </a>
@@ -154,31 +157,12 @@
                         </button>
                     </form>
                 @else
-                    <div class="pt-2 border-t border-zinc-100 text-xs text-emerald-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div>
-                            Diterima oleh <strong>{{ $rep->received_by }}</strong>
-                            pada {{ $rep->received_at?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB
-                            @if($rep->receipt_note)
-                                — Catatan: <em>"{{ $rep->receipt_note }}"</em>
-                            @endif
-                        </div>
-                        <form method="POST" action="{{ route('admin.terima-laporan.kehadiran.archive', $rep) }}" class="flex flex-wrap items-center gap-2">
-                            @csrf
-                            <select name="folder_id" class="rounded-xl border border-zinc-200 px-2.5 py-1.5 text-[11px] text-zinc-900">
-                                @foreach($archiveFolders ?? [] as $node)
-                                    @php $f = $node['folder']; @endphp
-                                    <option value="{{ $f->id }}" {{ ($defaultArchiveFolderId ?? null) === $f->id ? 'selected' : '' }}>
-                                        {{ $node['path'] }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            <button type="submit" name="move" value="0" class="rounded-xl border border-emerald-600 bg-white px-3 py-1.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50 cursor-pointer whitespace-nowrap">
-                                Simpan Salinan
-                            </button>
-                            <button type="submit" name="move" value="1" onclick="return confirm('Pindahkan laporan ini ke folder File Manager? (Laporan akan dipindah dari daftar Terima Laporan)')" class="rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-700 cursor-pointer whitespace-nowrap">
-                                Pindah ke File Manager
-                            </button>
-                        </form>
+                    <div class="pt-2 border-t border-zinc-100 text-xs text-emerald-700">
+                        Diterima oleh <strong>{{ $rep->received_by }}</strong>
+                        pada {{ $rep->received_at?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB
+                        @if($rep->receipt_note)
+                            — Catatan: <em>"{{ $rep->receipt_note }}"</em>
+                        @endif
                     </div>
                 @endif
             </div>
@@ -189,4 +173,6 @@
         @endforelse
     </div>
 </div>
+
+@include('admin.kantor-tata-kelola.terima-laporan._archive-modal')
 @endsection

@@ -22,7 +22,9 @@ class DocumentController extends Controller
 
     public function index(Request $request): View
     {
-        OfficeFolder::ensureDefaultLaporanHierarchy($request->user()?->id);
+        if (OfficeFolder::count() === 0) {
+            OfficeFolder::ensureDefaultLaporanHierarchy($request->user()?->id);
+        }
 
         $folderId = $request->integer('folder');
         $search = trim($request->string('q')->toString());
@@ -102,7 +104,34 @@ class DocumentController extends Controller
             ->with('success', 'File berhasil diunggah.');
     }
 
-    public function moveFile(Request $request, OfficeFile $file): RedirectResponse
+    public function moveFolder(Request $request, OfficeFolder $folder): \Illuminate\Http\JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'parent_id' => ['nullable', 'integer', 'exists:office_folders,id'],
+        ]);
+
+        $targetParent = !empty($validated['parent_id'])
+            ? OfficeFolder::findOrFail($validated['parent_id'])
+            : null;
+
+        try {
+            $this->fileService->moveFolder($folder, $targetParent, $request->user(), $request);
+        } catch (\InvalidArgumentException $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'error' => $e->getMessage()], 422);
+            }
+
+            return back()->with('warning', $e->getMessage());
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true]);
+        }
+
+        return back()->with('success', "Folder \"{$folder->name}\" berhasil dipindahkan.");
+    }
+
+    public function moveFile(Request $request, OfficeFile $file): \Illuminate\Http\JsonResponse|RedirectResponse
     {
         $validated = $request->validate([
             'target_folder_id' => ['required', 'integer', 'exists:office_folders,id'],
@@ -110,6 +139,10 @@ class DocumentController extends Controller
 
         $targetFolder = OfficeFolder::findOrFail($validated['target_folder_id']);
         $this->fileService->moveFile($file, $targetFolder, $request->user(), $request);
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true]);
+        }
 
         return redirect()
             ->route('admin.documents.index', ['folder' => $targetFolder->id])

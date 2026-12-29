@@ -183,6 +183,11 @@
 
             <div class="px-3 pt-5 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Kantor &amp; Tata Kelola</div>
 
+            <a href="{{ route('admin.membership.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('admin.membership.*') ? 'bg-white text-zinc-900 font-semibold shadow-xs ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}">
+                <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.membership.*') ? 'text-zinc-900' : 'text-zinc-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                Membership
+            </a>
+
             <div class="space-y-1">
                 <button
                     type="button"

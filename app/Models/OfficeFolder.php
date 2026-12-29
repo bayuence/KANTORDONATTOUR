@@ -92,34 +92,30 @@ class OfficeFolder extends Model
     }
 
     /**
-     * Ensure standard "Laporan Kantor / Laporan Kehadiran" hierarchy exists.
+     * Ensure standard "Laporan Kantor / Laporan Kehadiran" hierarchy exists ONLY when no folders exist yet.
      */
-    public static function ensureDefaultLaporanHierarchy(?int $adminId = null): self
+    public static function ensureDefaultLaporanHierarchy(?int $adminId = null): ?self
     {
-        $root = static::whereNull('parent_id')->where('name', 'Laporan Kantor')->first();
-        if (!$root) {
-            $root = static::create([
-                'parent_id' => null,
-                'name' => 'Laporan Kantor',
-                'slug' => 'laporan-kantor-' . Str::lower(Str::random(4)),
-                'division' => 'HRD',
-                'description' => 'Arsip laporan operasional & unit bisnis untuk Owner',
-                'created_by' => $adminId,
-            ]);
+        if (static::count() > 0) {
+            return static::where('name', 'Laporan Kehadiran')->first() ?? static::orderBy('id')->first();
         }
 
-        $kehadiran = static::where('parent_id', $root->id)->where('name', 'Laporan Kehadiran')->first();
-        if (!$kehadiran) {
-            $kehadiran = static::create([
-                'parent_id' => $root->id,
-                'name' => 'Laporan Kehadiran',
-                'slug' => 'laporan-kehadiran-' . Str::lower(Str::random(4)),
-                'division' => 'HRD',
-                'description' => 'Arsip laporan kehadiran karyawan yang telah diterima kantor',
-                'created_by' => $adminId,
-            ]);
-        }
+        $root = static::create([
+            'parent_id' => null,
+            'name' => 'Laporan Kantor',
+            'slug' => 'laporan-kantor-' . Str::lower(Str::random(4)),
+            'division' => 'HRD',
+            'description' => 'Arsip laporan operasional & unit bisnis untuk Owner',
+            'created_by' => $adminId,
+        ]);
 
-        return $kehadiran;
+        return static::create([
+            'parent_id' => $root->id,
+            'name' => 'Laporan Kehadiran',
+            'slug' => 'laporan-kehadiran-' . Str::lower(Str::random(4)),
+            'division' => 'HRD',
+            'description' => 'Arsip laporan kehadiran karyawan yang telah diterima kantor',
+            'created_by' => $adminId,
+        ]);
     }
 }

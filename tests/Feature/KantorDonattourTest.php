@@ -203,7 +203,7 @@ class KantorDonattourTest extends TestCase
     {
         $this->getJson('/login/suggest?q=en')
             ->assertStatus(200)
-            ->assertJsonFragment(['name' => 'ence', 'division' => 'IT']);
+            ->assertJsonFragment(['name' => 'ence', 'division' => config('kantordonattour.default_admin.division')]);
 
         $this->post('/login', [
             'name' => 'ence',
@@ -272,5 +272,36 @@ class KantorDonattourTest extends TestCase
 
         $this->actingAs($admin)->delete("/kantor/akun/karyawan/{$created->id}")->assertRedirect();
         $this->assertSame('DELETED', $created->fresh()->role);
+    }
+
+    public function test_membership_crud_works_end_to_end(): void
+    {
+        $admin = Admin::where('name', 'ence')->firstOrFail();
+
+        $this->actingAs($admin)->get('/kantor/membership')->assertOk();
+
+        $this->actingAs($admin)->post('/kantor/membership', [
+            'name' => 'Budi Santoso',
+            'phone' => '081234567890',
+        ])->assertRedirect();
+
+        $member = \App\Models\Member::where('phone', '081234567890')->firstOrFail();
+        $this->assertSame('Budi Santoso', $member->name);
+
+        $this->actingAs($admin)->get('/kantor/membership?q=Budi')
+            ->assertOk()
+            ->assertSee('081234567890');
+
+        $this->actingAs($admin)->put("/kantor/membership/{$member->id}", [
+            'name' => 'Budi Updated',
+            'phone' => '081299998888',
+        ])->assertRedirect();
+
+        $member->refresh();
+        $this->assertSame('Budi Updated', $member->name);
+        $this->assertSame('081299998888', $member->phone);
+
+        $this->actingAs($admin)->delete("/kantor/membership/{$member->id}")->assertRedirect();
+        $this->assertDatabaseMissing('members', ['id' => $member->id]);
     }
 }

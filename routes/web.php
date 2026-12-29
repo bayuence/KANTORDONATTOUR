@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\Executive\DashboardController;
 use App\Http\Controllers\Admin\KantorTataKelola\FileDokumen\DocumentController;
 use App\Http\Controllers\Admin\KantorTataKelola\KelolaAkun\AdminUserController;
+use App\Http\Controllers\Admin\KantorTataKelola\Membership\MembershipController;
 use App\Http\Controllers\Admin\KantorTataKelola\TerimaLaporan\LaporanKehadiranController;
 use App\Http\Controllers\Admin\LiveVersionController;
 use App\Http\Controllers\Admin\SubBisnis\AyamGorengBawangPutih\AyamGorengBawangPutihController;
@@ -121,6 +122,12 @@ Route::middleware(['auth', 'admin'])
             Route::post('/laporkan-kehadiran-kantor', [LaporkanKehadiranKantorController::class, 'store'])->name('laporkan-kehadiran-kantor.store');
         });
 
+        // Kantor & Tata Kelola -> Membership
+        Route::get('/membership', [MembershipController::class, 'index'])->name('membership.index');
+        Route::post('/membership', [MembershipController::class, 'store'])->name('membership.store');
+        Route::put('/membership/{member}', [MembershipController::class, 'update'])->name('membership.update');
+        Route::delete('/membership/{member}', [MembershipController::class, 'destroy'])->name('membership.destroy');
+
         // Kantor & Tata Kelola -> Terima Laporan
         Route::prefix('terima-laporan')->name('terima-laporan.')->group(function () {
             Route::get('/kehadiran', [LaporanKehadiranController::class, 'index'])->name('kehadiran');
@@ -184,6 +191,7 @@ Route::middleware(['auth', 'admin'])
         Route::get('/dokumen', [DocumentController::class, 'index'])->name('documents.index');
         Route::post('/dokumen/folders', [DocumentController::class, 'storeFolder'])->name('documents.folders.store');
         Route::put('/dokumen/folders/{folder}', [DocumentController::class, 'updateFolder'])->name('documents.folders.update');
+        Route::patch('/dokumen/folders/{folder}/move', [DocumentController::class, 'moveFolder'])->name('documents.folders.move');
         Route::delete('/dokumen/folders/{folder}', [DocumentController::class, 'destroyFolder'])->name('documents.folders.destroy');
         Route::post('/dokumen/upload', [DocumentController::class, 'upload'])->name('documents.upload');
         Route::patch('/dokumen/{file}/move', [DocumentController::class, 'moveFile'])->name('documents.move');

@@ -42,7 +42,7 @@ class LaporanKehadiranController extends Controller
             'status' => $status,
             'counts' => $counts,
             'archiveFolders' => $archiveFolders,
-            'defaultArchiveFolderId' => $defaultFolder->id,
+            'defaultArchiveFolderId' => $defaultFolder?->id,
         ]);
     }
 
@@ -53,7 +53,7 @@ class LaporanKehadiranController extends Controller
         return view('admin.kantor-tata-kelola.terima-laporan.kehadiran-detail', [
             'report' => $report,
             'archiveFolders' => OfficeFolder::flatTree(),
-            'defaultArchiveFolderId' => $defaultFolder->id,
+            'defaultArchiveFolderId' => $defaultFolder?->id,
         ]);
     }
 

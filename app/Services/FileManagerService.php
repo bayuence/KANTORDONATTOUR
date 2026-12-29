@@ -42,6 +42,24 @@ class FileManagerService
         return $folder;
     }
 
+    public function moveFolder(OfficeFolder $folder, ?OfficeFolder $targetParent, Admin $admin, Request $request): void
+    {
+        if ($targetParent) {
+            if ($targetParent->id === $folder->id) {
+                throw new \InvalidArgumentException('Folder tidak dapat dipindahkan ke dirinya sendiri.');
+            }
+            foreach ($targetParent->ancestors() as $ancestor) {
+                if ($ancestor->id === $folder->id) {
+                    throw new \InvalidArgumentException('Folder tidak dapat dipindahkan ke dalam subfoldernya sendiri.');
+                }
+            }
+        }
+
+        $folder->update(['parent_id' => $targetParent?->id]);
+        $destName = $targetParent ? $targetParent->name : 'Root Kantor';
+        $this->logAction(null, "{$folder->name} → {$destName}", $admin, 'move_folder', $request);
+    }
+
     public function deleteFolder(OfficeFolder $folder, Admin $admin, Request $request): void
     {
         foreach ($folder->files as $file) {
