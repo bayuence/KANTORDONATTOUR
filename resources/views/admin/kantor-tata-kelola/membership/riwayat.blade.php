@@ -66,8 +66,7 @@
                         <th class="py-2 pr-3">Waktu</th>
                         <th class="py-2 pr-3">Member</th>
                         <th class="py-2 pr-3">Sub-Bisnis &amp; Nota</th>
-                        <th class="py-2 pr-3 text-right">Belanja</th>
-                        <th data-no-sort class="py-2 text-right">Aksi</th>
+                        <th class="py-2 text-right">Belanja</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-100">
@@ -87,16 +86,10 @@
                                     {{ $trx->notes ? ($trx->order_ref ? ' • ' : '') . $trx->notes : '' }}
                                 </div>
                             </td>
-                            <td class="py-2.5 pr-3 text-right font-bold text-zinc-900 whitespace-nowrap">Rp {{ number_format($trx->amount, 0, ',', '.') }}</td>
-                            <td class="py-2.5 text-right">
-                                <form method="POST" action="{{ route('admin.membership.riwayat.destroy', $trx) }}" onsubmit="return confirm('Hapus riwayat transaksi ini?')">
-                                    @csrf @method('DELETE')
-                                    <button type="submit" class="text-rose-600 hover:underline font-semibold cursor-pointer">Hapus</button>
-                                </form>
-                            </td>
+                            <td class="py-2 text-right font-bold text-zinc-900 whitespace-nowrap">Rp {{ number_format($trx->amount, 0, ',', '.') }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="py-8 text-center text-zinc-400">Belum ada riwayat transaksi member.</td></tr>
+                        <tr><td colspan="4" class="py-8 text-center text-zinc-400">Belum ada riwayat transaksi member.</td></tr>
                     @endforelse
                 </tbody>
             </table>

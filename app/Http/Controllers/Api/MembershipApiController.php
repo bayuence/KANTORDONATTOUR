@@ -133,4 +133,27 @@ class MembershipApiController extends Controller
             'member_id' => $member->id,
         ], 201);
     }
+
+    public function deleteTransaction(Request $request): JsonResponse
+    {
+        if (!$this->isAuthorized($request)) {
+            return response()->json(['ok' => false, 'error' => 'Unauthorized'], 401);
+        }
+
+        MemberTransaction::ensureTableExists();
+
+        $validated = $request->validate([
+            'business_unit' => ['required', 'in:donattour,serba-baking,ayam-goreng-bawang-putih'],
+            'order_ref' => ['required', 'string', 'max:80'],
+        ]);
+
+        $deleted = MemberTransaction::where('business_unit', $validated['business_unit'])
+            ->where('order_ref', trim($validated['order_ref']))
+            ->delete();
+
+        return response()->json([
+            'ok' => true,
+            'deleted' => $deleted,
+        ]);
+    }
 }

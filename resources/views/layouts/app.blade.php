@@ -828,6 +828,7 @@
                     curSidebar.innerHTML = nextSidebar.innerHTML;
                 }
 
+                lastServerMainHtml = nextMain.innerHTML;
                 mainEl.innerHTML = nextMain.innerHTML;
                 executeScripts(mainEl);
 
@@ -890,6 +891,59 @@
                 navigateTo(window.location.href, false);
             }
         });
+
+        // Real-time auto-sync setiap 5 detik tanpa refresh halaman (zero-flicker)
+        let lastServerMainHtml = mainEl ? mainEl.innerHTML : '';
+        let liveSyncInFlight = false;
+
+        async function syncLiveMain() {
+            if (liveSyncInFlight || document.hidden || !mainEl) return;
+            const path = window.location.pathname;
+            const isSyncRoute =
+                path.startsWith('/kantor/membership') ||
+                path.startsWith('/kantor/voucher') ||
+                path.startsWith('/kantor/terima-laporan') ||
+                path.startsWith('/kantor/presensi') ||
+                path.startsWith('/kantor/dokumen');
+            if (!isSyncRoute) return;
+            if (mainEl.querySelector('iframe, canvas')) return;
+
+            const activeEl = document.activeElement;
+            if (activeEl && mainEl.contains(activeEl) && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName)) {
+                return;
+            }
+            if (mainEl.querySelector('.fixed.flex')) return;
+
+            liveSyncInFlight = true;
+            try {
+                const res = await fetch(window.location.href, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-Live-Sync': '1' },
+                    cache: 'no-store',
+                });
+                if (!res.ok || res.redirected) return;
+                const html = await res.text();
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const freshMain = doc.getElementById('app-live-main');
+                if (!freshMain) return;
+
+                if (freshMain.innerHTML !== lastServerMainHtml) {
+                    lastServerMainHtml = freshMain.innerHTML;
+                    mainEl.innerHTML = freshMain.innerHTML;
+                    if (typeof window.initSortableTables === 'function') {
+                        window.initSortableTables();
+                    }
+                    if (typeof window.updateVoucherCountdowns === 'function') {
+                        window.updateVoucherCountdowns();
+                    }
+                }
+            } catch (_) {
+                // Abaikan error jaringan sementara
+            } finally {
+                liveSyncInFlight = false;
+            }
+        }
+
+        setInterval(syncLiveMain, 5000);
     })();
 </script>
 <div id="app-live-scripts">@stack('scripts')</div>

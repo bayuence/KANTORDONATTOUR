@@ -8,7 +8,7 @@ use RuntimeException;
 
 class KantorBridgeConnection extends MySqlConnection
 {
-    private string $lastInsertId = '0';
+    private string $bridgeLastInsertId = '0';
     private ?object $bridgePdo = null;
 
     public function getPdo()
@@ -50,7 +50,7 @@ class KantorBridgeConnection extends MySqlConnection
 
     public function getBridgeLastInsertId(): string
     {
-        return $this->lastInsertId;
+        return $this->bridgeLastInsertId;
     }
 
     public function select($query, $bindings = [], $useReadPdo = true)
@@ -85,7 +85,7 @@ class KantorBridgeConnection extends MySqlConnection
 
             $data = $this->postBridge($query, $bindings, 'execute');
             if (isset($data['lastInsertId']) && (string) $data['lastInsertId'] !== '0') {
-                $this->lastInsertId = (string) $data['lastInsertId'];
+                $this->bridgeLastInsertId = (string) $data['lastInsertId'];
             }
 
             return (int) ($data['affectedRows'] ?? 0);
@@ -103,7 +103,7 @@ class KantorBridgeConnection extends MySqlConnection
             @set_time_limit(120);
         }
 
-        $url = rtrim((string) ($this->getConfig('url') ?: config('database.connections.kantor_bridge.url')), '/');
+        $url = rtrim((string) ($this->getConfig('endpoint') ?: $this->getConfig('url') ?: config('database.connections.kantor_bridge.endpoint')), '/');
         $secret = (string) ($this->getConfig('secret') ?: config('database.connections.kantor_bridge.secret') ?: config('kantordonattour.presensi_bridge_secret'));
 
         if ($url === '' || $secret === '') {

@@ -504,6 +504,39 @@ class KantorDonattourTest extends TestCase
             ->assertSee('MITARASA10')
             ->assertSee('AGM-001')
             ->assertSee('Budi');
+
+        $this->withToken($token)
+            ->postJson('/api/membership/transactions', [
+                'phone' => '081234567899',
+                'name' => 'Budi',
+                'business_unit' => 'ayam-goreng-bawang-putih',
+                'order_ref' => 'AGM-001',
+                'amount' => 45000,
+            ])
+            ->assertCreated();
+
+        $this->assertDatabaseHas('member_transactions', ['order_ref' => 'AGM-001']);
+
+        $this->withToken($token)
+            ->deleteJson('/api/membership/transactions', [
+                'business_unit' => 'ayam-goreng-bawang-putih',
+                'order_ref' => 'AGM-001',
+            ])
+            ->assertOk()
+            ->assertJsonPath('deleted', 1);
+
+        $this->assertDatabaseMissing('member_transactions', ['order_ref' => 'AGM-001']);
+
+        $this->withToken($token)
+            ->deleteJson('/api/voucher/redeem', [
+                'business_unit' => 'ayam-goreng-bawang-putih',
+                'order_ref' => 'AGM-001',
+            ])
+            ->assertOk()
+            ->assertJsonPath('deleted', 1);
+
+        $this->assertSame(0, $voucher->fresh()->used_count);
+        $this->assertDatabaseMissing('voucher_usages', ['order_ref' => 'AGM-001']);
     }
 
     public function test_kantor_bridge_requires_bearer_token_and_executes_query(): void

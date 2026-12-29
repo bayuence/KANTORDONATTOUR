@@ -32,9 +32,11 @@ Route::post('/deploy/migrate', [DeployHookController::class, 'migrate'])->name('
 Route::prefix('membership')->name('api.membership.')->group(function () {
     Route::get('/lookup', [MembershipApiController::class, 'lookup'])->name('lookup');
     Route::post('/transactions', [MembershipApiController::class, 'recordTransaction'])->name('transactions.store');
+    Route::delete('/transactions', [MembershipApiController::class, 'deleteTransaction'])->name('transactions.destroy');
 });
 
 Route::prefix('voucher')->name('api.voucher.')->group(function () {
     Route::match(['get', 'post'], '/check', [VoucherApiController::class, 'check'])->name('check');
     Route::post('/redeem', [VoucherApiController::class, 'redeem'])->name('redeem');
+    Route::delete('/redeem', [VoucherApiController::class, 'cancelRedeem'])->name('redeem.destroy');
 });

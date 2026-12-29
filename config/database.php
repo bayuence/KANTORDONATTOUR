@@ -92,7 +92,7 @@ return [
 
         'kantor_bridge' => [
             'driver' => 'kantor_bridge',
-            'url' => env('KANTOR_BRIDGE_URL', 'https://kantor.donattour.com/api/kantor-bridge'),
+            'endpoint' => env('KANTOR_BRIDGE_URL', 'https://kantor.donattour.com/api/kantor-bridge'),
             'secret' => env('KANTOR_BRIDGE_SECRET', env('PRESENSI_BRIDGE_SECRET', '')),
             'database' => env('KANTOR_BRIDGE_DATABASE', 'donattou_kantor'),
             'prefix' => '',

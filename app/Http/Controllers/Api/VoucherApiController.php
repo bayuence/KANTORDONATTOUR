@@ -178,4 +178,48 @@ class VoucherApiController extends Controller
             ], 201);
         });
     }
+
+    public function cancelRedeem(Request $request): JsonResponse
+    {
+        if (!$this->isAuthorized($request)) {
+            return response()->json(['ok' => false, 'error' => 'Unauthorized'], 401);
+        }
+
+        VoucherUsage::ensureTableExists();
+
+        $validated = $request->validate([
+            'business_unit' => ['required', 'in:donattour,serba-baking,ayam-goreng-bawang-putih'],
+            'order_ref' => ['required', 'string', 'max:80'],
+        ]);
+
+        $unit = $validated['business_unit'];
+        $orderRef = trim($validated['order_ref']);
+
+        $deleted = DB::transaction(function () use ($unit, $orderRef) {
+            $usages = VoucherUsage::where('business_unit', $unit)
+                ->where('order_ref', $orderRef)
+                ->get();
+
+            if ($usages->isEmpty()) {
+                return 0;
+            }
+
+            foreach ($usages->groupBy('voucher_id') as $voucherId => $group) {
+                $voucher = Voucher::where('id', $voucherId)->lockForUpdate()->first();
+                if ($voucher) {
+                    $newUsed = max(0, (int) $voucher->used_count - $group->count());
+                    $voucher->update(['used_count' => $newUsed]);
+                }
+            }
+
+            return VoucherUsage::where('business_unit', $unit)
+                ->where('order_ref', $orderRef)
+                ->delete();
+        });
+
+        return response()->json([
+            'ok' => true,
+            'deleted' => $deleted,
+        ]);
+    }
 }
