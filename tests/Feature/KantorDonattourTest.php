@@ -501,4 +501,26 @@ class KantorDonattourTest extends TestCase
             ->assertSee('AGM-001')
             ->assertSee('Budi');
     }
+
+    public function test_kantor_bridge_requires_bearer_token_and_executes_query(): void
+    {
+        $this->getJson('/api/kantor-bridge/health')->assertUnauthorized();
+
+        $token = (string) config('kantordonattour.presensi_bridge_secret');
+
+        $this->withToken($token)
+            ->getJson('/api/kantor-bridge/health')
+            ->assertOk()
+            ->assertJsonPath('ok', true);
+
+        $this->withToken($token)
+            ->postJson('/api/kantor-bridge/query', [
+                'sql' => 'SELECT name FROM admins WHERE name = ?',
+                'params' => ['ence'],
+                'mode' => 'select',
+            ])
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('rows.0.name', 'ence');
+    }
 }

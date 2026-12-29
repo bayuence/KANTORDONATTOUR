@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Database\KantorBridgeConnection;
 use App\Database\PresensiBridgeConnection;
 use App\Models\Admin;
 use Illuminate\Support\Facades\Auth;
@@ -17,6 +18,15 @@ class AppServiceProvider extends ServiceProvider
             return new PresensiBridgeConnection(
                 fn () => null,
                 $config['database'] ?? 'donattou_hadir',
+                $config['prefix'] ?? '',
+                $config
+            );
+        });
+
+        DB::extend('kantor_bridge', function (array $config, string $name) {
+            return new KantorBridgeConnection(
+                fn () => null,
+                $config['database'] ?? 'donattou_kantor',
                 $config['prefix'] ?? '',
                 $config
             );
