@@ -35,6 +35,7 @@ class DocumentController extends Controller
 
         $foldersQuery = OfficeFolder::withCount(['files', 'children'])
             ->where('parent_id', $currentFolder?->id)
+            ->orderBy('sort_order')
             ->orderBy('name');
 
         if ($division !== '') {
@@ -53,7 +54,7 @@ class DocumentController extends Controller
             'currentFolder' => $currentFolder,
             'breadcrumbs' => $breadcrumbs,
             'folders' => $foldersQuery->get(),
-            'treeFolders' => OfficeFolder::flatTree($division !== '' ? $division : null),
+            'treeFolders' => OfficeFolder::flatTree($division !== '' ? $division : null, true),
             'allTreeFolders' => OfficeFolder::flatTree(),
             'files' => ($search !== '' || $currentFolder) ? $filesQuery->get() : $filesQuery->limit(15)->get(),
             'logs' => OfficeFileLog::latest('created_at')->limit(15)->get(),
@@ -108,14 +109,22 @@ class DocumentController extends Controller
     {
         $validated = $request->validate([
             'parent_id' => ['nullable', 'integer', 'exists:office_folders,id'],
+            'position' => ['nullable', 'in:inside,before,after'],
+            'reference_id' => ['nullable', 'integer', 'exists:office_folders,id'],
         ]);
 
         $targetParent = !empty($validated['parent_id'])
             ? OfficeFolder::findOrFail($validated['parent_id'])
             : null;
 
+        $referenceFolder = !empty($validated['reference_id'])
+            ? OfficeFolder::findOrFail($validated['reference_id'])
+            : null;
+
+        $position = $validated['position'] ?? 'inside';
+
         try {
-            $this->fileService->moveFolder($folder, $targetParent, $request->user(), $request);
+            $this->fileService->moveFolder($folder, $targetParent, $request->user(), $request, $position, $referenceFolder);
         } catch (\InvalidArgumentException $e) {
             if ($request->expectsJson()) {
                 return response()->json(['ok' => false, 'error' => $e->getMessage()], 422);

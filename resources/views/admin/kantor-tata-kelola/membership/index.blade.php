@@ -1,8 +1,8 @@
 @extends('layouts.app')
 
-@section('title', 'Membership')
-@section('breadcrumb', 'Kantor & Tata Kelola / Membership')
-@section('page_title', 'Membership')
+@section('title', 'Anggota Member')
+@section('breadcrumb', 'Membership / Anggota Member')
+@section('page_title', 'Anggota Member')
 
 @section('content')
 <div class="space-y-6">
@@ -57,24 +57,31 @@
                             <th class="py-2.5 pr-3 w-10">No</th>
                             <th class="py-2.5 pr-4">Nama</th>
                             <th class="py-2.5 pr-4">No. HP</th>
-                            <th class="py-2.5 pr-4">Terdaftar</th>
+                            <th class="py-2.5 pr-4 text-right">Transaksi</th>
+                            <th class="py-2.5 pr-4 text-right">Total Belanja</th>
                             <th data-no-sort class="py-2.5 text-right">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-zinc-100">
                         @forelse($members as $idx => $m)
+                            @php
+                                $spent = (int) ($m->transactions_sum_amount ?? 0);
+                                $visits = (int) ($m->transactions_count ?? 0);
+                            @endphp
                             <tr class="hover:bg-zinc-50/70">
                                 <td class="py-2.5 pr-3 text-zinc-400">{{ $idx + 1 }}</td>
                                 <td class="py-2.5 pr-4 font-semibold text-zinc-900">{{ $m->name }}</td>
                                 <td class="py-2.5 pr-4 text-zinc-700 font-mono">{{ $m->phone }}</td>
-                                <td class="py-2.5 pr-4 text-zinc-500 whitespace-nowrap" data-sort="{{ $m->created_at?->timestamp }}">
-                                    {{ $m->created_at?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}
-                                </td>
+                                <td class="py-2.5 pr-4 text-right font-semibold text-zinc-800">{{ $visits }}x</td>
+                                <td class="py-2.5 pr-4 text-right font-bold text-zinc-900 whitespace-nowrap">Rp {{ number_format($spent, 0, ',', '.') }}</td>
                                 <td class="py-2.5 text-right whitespace-nowrap space-x-2">
+                                    <a href="{{ route('admin.membership.riwayat', ['member_id' => $m->id]) }}" class="font-semibold text-sky-700 hover:underline">
+                                        Riwayat
+                                    </a>
                                     <button type="button" onclick="openEditMember({{ $m->id }}, @js($m->name), @js($m->phone))" class="font-semibold text-zinc-800 hover:underline cursor-pointer">
                                         Edit
                                     </button>
-                                    <form method="POST" action="{{ route('admin.membership.destroy', $m) }}" class="inline" onsubmit="return confirm('Hapus member ini?')">
+                                    <form method="POST" action="{{ route('admin.membership.destroy', $m) }}" class="inline" onsubmit="return confirm('Hapus member ini beserta riwayat transaksinya?')">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="font-semibold text-rose-600 hover:underline cursor-pointer">Hapus</button>
@@ -83,7 +90,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="py-8 text-center text-zinc-400">Belum ada data member.</td>
+                                <td colspan="6" class="py-8 text-center text-zinc-400">Belum ada data member.</td>
                             </tr>
                         @endforelse
                     </tbody>

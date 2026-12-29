@@ -14,9 +14,25 @@ class OfficeFolder extends Model
         'name',
         'slug',
         'division',
+        'sort_order',
         'description',
         'created_by',
     ];
+
+    private static bool $sortOrderChecked = false;
+
+    public static function ensureSortOrderColumn(): void
+    {
+        if (self::$sortOrderChecked) {
+            return;
+        }
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('office_folders', 'sort_order')) {
+            \Illuminate\Support\Facades\Schema::table('office_folders', function (\Illuminate\Database\Schema\Blueprint $table) {
+                $table->integer('sort_order')->default(0)->after('division');
+            });
+        }
+        self::$sortOrderChecked = true;
+    }
 
     public function parent(): BelongsTo
     {
@@ -63,9 +79,18 @@ class OfficeFolder extends Model
      *
      * @return array<int, array{folder: OfficeFolder, depth: int, path: string}>
      */
-    public static function flatTree(?string $division = null): array
+    public static function flatTree(?string $division = null, bool $withFiles = false): array
     {
-        $query = static::withCount(['files', 'children'])->orderBy('name');
+        static::ensureSortOrderColumn();
+
+        $query = static::withCount(['files', 'children'])
+            ->orderBy('sort_order')
+            ->orderBy('name');
+
+        if ($withFiles) {
+            $query->with(['files' => fn ($q) => $q->orderBy('original_name')]);
+        }
+
         if ($division !== null && $division !== '') {
             $query->where('division', $division);
         }

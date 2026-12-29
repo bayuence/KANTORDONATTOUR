@@ -301,7 +301,148 @@ class KantorDonattourTest extends TestCase
         $this->assertSame('Budi Updated', $member->name);
         $this->assertSame('081299998888', $member->phone);
 
+        // Record purchase via Riwayat Transaksi (Rp 50.000 -> 5 poin)
+        $this->actingAs($admin)->get('/kantor/membership/riwayat')->assertOk();
+        $this->actingAs($admin)->post('/kantor/membership/riwayat', [
+            'member_id' => $member->id,
+            'business_unit' => 'donattour',
+            'order_ref' => '#INV-001',
+            'amount' => 50000,
+            'notes' => '2 Box Donat',
+        ])->assertRedirect();
+
+        $this->actingAs($admin)->get('/kantor/membership')
+            ->assertOk()
+            ->assertSee('Rp 50.000');
+
+        // API lookup & transaction recording for Kasir apps
+        config()->set('kantordonattour.deploy_hook_token', 'test-kasir-token');
+        $this->withToken('test-kasir-token')
+            ->getJson('/api/membership/lookup?phone=081299998888')
+            ->assertOk()
+            ->assertJsonPath('member.total_visits', 1)
+            ->assertJsonPath('member.total_spent', 50000);
+
+        $this->withToken('test-kasir-token')
+            ->postJson('/api/membership/transactions', [
+                'phone' => '081299998888',
+                'business_unit' => 'ayam-goreng-bawang-putih',
+                'amount' => 30000,
+                'order_ref' => '#AYAM-09',
+            ])
+            ->assertStatus(201)
+            ->assertJsonPath('ok', true);
+
         $this->actingAs($admin)->delete("/kantor/membership/{$member->id}")->assertRedirect();
         $this->assertDatabaseMissing('members', ['id' => $member->id]);
+    }
+
+    public function test_voucher_crud_and_schedule_works_end_to_end(): void
+    {
+        $admin = Admin::where('name', 'ence')->firstOrFail();
+
+        $this->actingAs($admin)->get('/kantor/voucher')->assertOk();
+
+        $this->actingAs($admin)->post('/kantor/voucher', [
+            'code' => 'akhirtahun2026',
+            'name' => 'Promo Akhir Tahun',
+            'discount_type' => 'percent',
+            'discount_value' => 20,
+            'max_discount' => 50000,
+            'min_purchase' => 100000,
+            'quota' => 200,
+            'applicable_unit' => 'all',
+            'starts_at' => '2026-12-29T00:00',
+            'ends_at' => '2026-12-31T23:59',
+            'is_active' => 1,
+            'description' => 'Diskon khusus akhir tahun',
+        ])->assertRedirect();
+
+        $voucher = \App\Models\Voucher::where('code', 'AKHIRTAHUN2026')->firstOrFail();
+        $this->assertSame('Promo Akhir Tahun', $voucher->name);
+        $this->assertSame(20, $voucher->discount_value);
+
+        $this->actingAs($admin)->patch("/kantor/voucher/{$voucher->id}/toggle")->assertRedirect();
+        $this->assertFalse($voucher->fresh()->is_active);
+
+        $this->actingAs($admin)->put("/kantor/voucher/{$voucher->id}", [
+            'code' => 'AKHIRTAHUN2026',
+            'name' => 'Promo Akhir Tahun Updated',
+            'discount_type' => 'fixed',
+            'discount_value' => 15000,
+            'min_purchase' => 50000,
+            'applicable_unit' => 'donattour',
+            'starts_at' => '2026-12-29T08:00',
+            'ends_at' => '2027-01-02T22:00',
+            'is_active' => 1,
+        ])->assertRedirect();
+
+        $voucher->refresh();
+        $this->assertSame('Promo Akhir Tahun Updated', $voucher->name);
+        $this->assertSame('fixed', $voucher->discount_type);
+        $this->assertSame(15000, $voucher->discount_value);
+
+        $this->actingAs($admin)->delete("/kantor/voucher/{$voucher->id}")->assertRedirect();
+        $this->assertDatabaseMissing('vouchers', ['id' => $voucher->id]);
+    }
+
+    public function test_serba_baking_15_admin_submenus_render_embed_iframe(): void
+    {
+        $admin = Admin::where('name', 'ence')->firstOrFail();
+
+        foreach (\App\Http\Controllers\Admin\SubBisnis\SerbaBaking\SerbaBakingController::TABS as $tab => $label) {
+            $this->actingAs($admin)
+                ->get("/kantor/serba-baking/{$tab}")
+                ->assertOk()
+                ->assertSee($label)
+                ->assertSee("tab={$tab}")
+                ->assertSee('sso_name=ence')
+                ->assertSee('sso_role=admin');
+        }
+    }
+
+    public function test_member_reward_crud_and_toggle_works(): void
+    {
+        $admin = Admin::where('name', 'ence')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get('/kantor/membership/reward')
+            ->assertOk()
+            ->assertSee('Atur Reward Member');
+
+        $this->actingAs($admin)->post('/kantor/membership/reward', [
+            'min_transactions' => 5,
+            'min_spent' => 250000,
+            'reward_items' => ['Gratis 1 Box Donat Isi 6', 'Gratis Es Teh Manis'],
+            'business_unit' => 'donattour',
+            'is_active' => 1,
+        ])->assertRedirect();
+
+        $reward = \App\Models\MemberReward::where('reward_name', 'Gratis 1 Box Donat Isi 6 + Gratis Es Teh Manis')->firstOrFail();
+        $this->assertSame(5, $reward->min_transactions);
+        $this->assertSame(250000, $reward->min_spent);
+        $this->assertSame(['Gratis 1 Box Donat Isi 6', 'Gratis Es Teh Manis'], $reward->reward_items);
+        $this->assertTrue($reward->is_active);
+
+        $this->actingAs($admin)->patch("/kantor/membership/reward/{$reward->id}/toggle")->assertRedirect();
+        $this->assertFalse($reward->fresh()->is_active);
+
+        $this->actingAs($admin)->put("/kantor/membership/reward/{$reward->id}", [
+            'min_transactions' => 10,
+            'min_spent' => 500000,
+            'reward_items' => ['Gratis 1 Box Donat Isi 12'],
+            'business_unit' => 'all',
+            'is_active' => 1,
+        ])->assertRedirect();
+
+        $reward->refresh();
+        $this->assertSame(10, $reward->min_transactions);
+        $this->assertSame(500000, $reward->min_spent);
+        $this->assertSame(['Gratis 1 Box Donat Isi 12'], $reward->reward_items);
+        $this->assertSame('Gratis 1 Box Donat Isi 12', $reward->reward_name);
+        $this->assertTrue($reward->is_active);
+
+        $this->actingAs($admin)->delete("/kantor/membership/reward/{$reward->id}")->assertRedirect();
+        $this->assertDatabaseMissing('member_rewards', ['id' => $reward->id]);
     }
 }

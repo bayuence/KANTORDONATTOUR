@@ -42,8 +42,23 @@ class FileManagerService
         return $folder;
     }
 
-    public function moveFolder(OfficeFolder $folder, ?OfficeFolder $targetParent, Admin $admin, Request $request): void
-    {
+    public function moveFolder(
+        OfficeFolder $folder,
+        ?OfficeFolder $targetParent,
+        Admin $admin,
+        Request $request,
+        string $position = 'inside',
+        ?OfficeFolder $referenceFolder = null
+    ): void {
+        OfficeFolder::ensureSortOrderColumn();
+
+        // If dropped directly onto its own current parent ("inside"), pop out 1 level right below that parent
+        if ($position === 'inside' && $targetParent && (int) $folder->parent_id === (int) $targetParent->id) {
+            $referenceFolder = $targetParent;
+            $targetParent = $targetParent->parent_id ? OfficeFolder::find($targetParent->parent_id) : null;
+            $position = 'after';
+        }
+
         if ($targetParent) {
             if ($targetParent->id === $folder->id) {
                 throw new \InvalidArgumentException('Folder tidak dapat dipindahkan ke dirinya sendiri.');
@@ -55,7 +70,40 @@ class FileManagerService
             }
         }
 
-        $folder->update(['parent_id' => $targetParent?->id]);
+        $newParentId = $targetParent?->id;
+        $folder->update(['parent_id' => $newParentId]);
+
+        // Recompute clean sort_order among siblings in the target parent
+        $siblings = OfficeFolder::where('parent_id', $newParentId)
+            ->where('id', '!=', $folder->id)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get()
+            ->values();
+
+        $ordered = [];
+        $inserted = false;
+
+        foreach ($siblings as $sib) {
+            if ($referenceFolder && $sib->id === $referenceFolder->id && $position === 'before') {
+                $ordered[] = $folder;
+                $inserted = true;
+            }
+            $ordered[] = $sib;
+            if ($referenceFolder && $sib->id === $referenceFolder->id && $position === 'after') {
+                $ordered[] = $folder;
+                $inserted = true;
+            }
+        }
+
+        if (!$inserted) {
+            $ordered[] = $folder;
+        }
+
+        foreach ($ordered as $idx => $item) {
+            $item->update(['sort_order' => ($idx + 1) * 10]);
+        }
+
         $destName = $targetParent ? $targetParent->name : 'Root Kantor';
         $this->logAction(null, "{$folder->name} → {$destName}", $admin, 'move_folder', $request);
     }

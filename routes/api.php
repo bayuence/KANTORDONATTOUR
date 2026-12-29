@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\DeployHookController;
+use App\Http\Controllers\Api\MembershipApiController;
 use App\Http\Controllers\Api\PresensiBridgeController;
 use App\Http\Controllers\Api\PublicCmsController;
 use Illuminate\Support\Facades\Route;
@@ -20,3 +21,8 @@ Route::prefix('presensi-bridge')->name('api.presensi-bridge.')->group(function (
 });
 
 Route::post('/deploy/migrate', [DeployHookController::class, 'migrate'])->name('api.deploy.migrate');
+
+Route::prefix('membership')->name('api.membership.')->group(function () {
+    Route::get('/lookup', [MembershipApiController::class, 'lookup'])->name('lookup');
+    Route::post('/transactions', [MembershipApiController::class, 'recordTransaction'])->name('transactions.store');
+});

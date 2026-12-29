@@ -13,6 +13,13 @@
     <link rel="icon" href="{{ asset('logoDONATTOUR.PNG') }}" type="image/png">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
         @media print {
             aside, #sidebar, #sidebar-backdrop, header, .no-print {
                 display: none !important;
@@ -57,8 +64,16 @@
             </button>
         </div>
 
+        <!-- Quick Menu Search -->
+        <div class="px-3 pt-3 pb-1 border-b border-zinc-200/60">
+            <div class="relative">
+                <svg class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                <input id="sidebar-menu-search" type="search" placeholder="Cari menu..." oninput="filterSidebarMenus(this.value)" class="w-full rounded-xl bg-white border border-zinc-200/90 pl-8 pr-3 py-1.5 text-xs text-zinc-800 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none">
+            </div>
+        </div>
+
         <!-- Navigation -->
-        <nav class="flex-1 px-3 py-5 space-y-1 overflow-y-auto text-[13px]">
+        <nav id="sidebar-nav" class="no-scrollbar flex-1 px-3 py-3 space-y-1 overflow-y-auto text-[13px]">
             <div class="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Executive</div>
 
             <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('admin.dashboard') ? 'bg-white text-zinc-900 font-semibold shadow-xs ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}">
@@ -90,7 +105,7 @@
                     </span>
                     <svg id="kehadiran-submenu-arrow" class="w-3.5 h-3.5 text-zinc-400 transition-transform {{ request()->routeIs('admin.presensi.*') ? 'rotate-180' : '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </button>
-                <div id="kehadiran-submenu" class="pl-8 space-y-1 {{ request()->routeIs('admin.presensi.*') ? '' : 'hidden' }}">
+                <div id="kehadiran-submenu" class="ml-4 pl-3 border-l border-zinc-200/90 space-y-0.5 {{ request()->routeIs('admin.presensi.*') ? '' : 'hidden' }}">
                     @php
                         $kehadiranSubs = [
                             'admin.presensi.index' => 'Ringkasan Kehadiran',
@@ -107,19 +122,53 @@
                         ];
                     @endphp
                     @foreach($kehadiranSubs as $routeName => $label)
-                        <a href="{{ route($routeName) }}" class="block px-3 py-1.5 rounded-lg text-xs transition {{ request()->routeIs($routeName) ? 'bg-zinc-900 text-white font-semibold' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}">
+                        <a href="{{ route($routeName) }}" class="sidebar-sub-item block px-2.5 py-1.5 rounded-lg text-xs transition {{ request()->routeIs($routeName) ? 'bg-zinc-200/80 text-zinc-900 font-semibold' : 'text-zinc-600 hover:bg-zinc-200/45 hover:text-zinc-900' }}">
                             {{ $label }}
                         </a>
                     @endforeach
                 </div>
             </div>
 
-            <a href="{{ route('admin.bisnis.unit', 'serba-baking') }}" class="flex items-center gap-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('admin.bisnis.unit') && request()->route('unit') === 'serba-baking' ? 'bg-white text-zinc-900 font-semibold shadow-xs ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}">
-                <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.bisnis.unit') && request()->route('unit') === 'serba-baking' ? 'text-zinc-900' : 'text-zinc-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/></svg>
-                Serba Baking
-            </a>
+            <div class="sidebar-group space-y-1">
+                <button
+                    type="button"
+                    onclick="toggleSidebarSubmenu('serba-baking-submenu', 'serba-baking-submenu-arrow')"
+                    class="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl transition cursor-pointer {{ request()->routeIs('admin.serba-baking.*') ? 'bg-white text-zinc-900 font-semibold shadow-xs ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}"
+                >
+                    <span class="flex items-center gap-3">
+                        <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.serba-baking.*') ? 'text-zinc-900' : 'text-zinc-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/></svg>
+                        <span>Serba Baking</span>
+                    </span>
+                    <svg id="serba-baking-submenu-arrow" class="w-3.5 h-3.5 text-zinc-400 transition-transform {{ request()->routeIs('admin.serba-baking.*') ? 'rotate-180' : '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div id="serba-baking-submenu" class="ml-4 pl-3 border-l border-zinc-200/90 space-y-0.5 {{ request()->routeIs('admin.serba-baking.*') ? '' : 'hidden' }}">
+                    @php
+                        $serbaGroups = [
+                            'Gudang & Stok' => ['gudang-master', 'gudang-mutasi', 'gudang-stok', 'gudang-non-supplier', 'opname'],
+                            'Supplier' => ['gudang-supplier', 'supplier-barang', 'admin-masuk', 'admin-keluar'],
+                            'Kasir & Toko' => ['admin-riwayat-kasir', 'admin-online', 'admin-outlet', 'admin-qris', 'admin-struk', 'admin-master'],
+                        ];
+                        $serbaTabs = \App\Http\Controllers\Admin\SubBisnis\SerbaBaking\SerbaBakingController::TABS;
+                    @endphp
+                    @foreach($serbaGroups as $groupLabel => $slugs)
+                        <div class="sidebar-micro-label px-2 pt-2.5 pb-1 text-[11px] font-bold text-zinc-700">{{ $groupLabel }}</div>
+                        <div class="ml-2.5 pl-2.5 border-l border-zinc-200/80 space-y-0.5">
+                            @foreach($slugs as $tabSlug)
+                                @php
+                                    $rawLabel = $serbaTabs[$tabSlug] ?? $tabSlug;
+                                    $tabLabel = preg_replace('/^(Gudang|Supplier)\s*-\s*/i', '', $rawLabel);
+                                    $isSerbaActive = request()->routeIs('admin.serba-baking.tab') && request()->route('tab') === $tabSlug;
+                                @endphp
+                                <a href="{{ route('admin.serba-baking.tab', $tabSlug) }}" class="sidebar-sub-item block px-2.5 py-1.5 rounded-lg text-xs transition {{ $isSerbaActive ? 'bg-zinc-200/80 text-zinc-900 font-semibold' : 'text-zinc-600 hover:bg-zinc-200/45 hover:text-zinc-900' }}">
+                                    {{ $tabLabel }}
+                                </a>
+                            @endforeach
+                        </div>
+                    @endforeach
+                </div>
+            </div>
 
-            <div class="space-y-1">
+            <div class="sidebar-group space-y-1">
                 <button
                     type="button"
                     onclick="toggleSidebarSubmenu('ayam-submenu', 'ayam-submenu-arrow')"
@@ -131,7 +180,7 @@
                     </span>
                     <svg id="ayam-submenu-arrow" class="w-3.5 h-3.5 text-zinc-400 shrink-0 transition-transform {{ request()->routeIs('admin.ayam.*') ? 'rotate-180' : '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </button>
-                <div id="ayam-submenu" class="pl-8 space-y-1 {{ request()->routeIs('admin.ayam.*') ? '' : 'hidden' }}">
+                <div id="ayam-submenu" class="ml-4 pl-3 border-l border-zinc-200/90 space-y-0.5 {{ request()->routeIs('admin.ayam.*') ? '' : 'hidden' }}">
                     @php
                         $ayamSubs = [
                             'admin.ayam.laporan' => 'Laporan (Admin)',
@@ -145,14 +194,14 @@
                         ];
                     @endphp
                     @foreach($ayamSubs as $routeName => $label)
-                        <a href="{{ route($routeName) }}" class="block px-3 py-1.5 rounded-lg text-xs transition {{ request()->routeIs($routeName) ? 'bg-zinc-900 text-white font-semibold' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}">
+                        <a href="{{ route($routeName) }}" class="sidebar-sub-item block px-2.5 py-1.5 rounded-lg text-xs transition {{ request()->routeIs($routeName) ? 'bg-zinc-200/80 text-zinc-900 font-semibold' : 'text-zinc-600 hover:bg-zinc-200/45 hover:text-zinc-900' }}">
                             {{ $label }}
                         </a>
                     @endforeach
                 </div>
             </div>
 
-            <div class="space-y-1">
+            <div class="sidebar-group space-y-1">
                 <button
                     type="button"
                     onclick="toggleSidebarSubmenu('kasir-submenu', 'kasir-submenu-arrow')"
@@ -164,7 +213,7 @@
                     </span>
                     <svg id="kasir-submenu-arrow" class="w-3.5 h-3.5 text-zinc-400 transition-transform {{ request()->routeIs('admin.kasir.*') ? 'rotate-180' : '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </button>
-                <div id="kasir-submenu" class="pl-8 space-y-1 {{ request()->routeIs('admin.kasir.*') ? '' : 'hidden' }}">
+                <div id="kasir-submenu" class="ml-4 pl-3 border-l border-zinc-200/90 space-y-0.5 {{ request()->routeIs('admin.kasir.*') ? '' : 'hidden' }}">
                     @php
                         $kasirSubs = [
                             'donattour' => 'Kasir Donattour',
@@ -174,7 +223,7 @@
                     @endphp
                     @foreach($kasirSubs as $slug => $label)
                         @php $isSubActive = request()->routeIs('admin.kasir.unit') && request()->route('unit') === $slug; @endphp
-                        <a href="{{ route('admin.kasir.unit', $slug) }}" class="block px-3 py-1.5 rounded-lg text-xs transition {{ $isSubActive ? 'bg-zinc-900 text-white font-semibold' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}">
+                        <a href="{{ route('admin.kasir.unit', $slug) }}" class="sidebar-sub-item block px-2.5 py-1.5 rounded-lg text-xs transition {{ $isSubActive ? 'bg-zinc-200/80 text-zinc-900 font-semibold' : 'text-zinc-600 hover:bg-zinc-200/45 hover:text-zinc-900' }}">
                             {{ $label }}
                         </a>
                     @endforeach
@@ -183,12 +232,37 @@
 
             <div class="px-3 pt-5 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Kantor &amp; Tata Kelola</div>
 
-            <a href="{{ route('admin.membership.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('admin.membership.*') ? 'bg-white text-zinc-900 font-semibold shadow-xs ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}">
-                <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.membership.*') ? 'text-zinc-900' : 'text-zinc-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                Membership
+            <div class="sidebar-group space-y-1">
+                <button
+                    type="button"
+                    onclick="toggleSidebarSubmenu('membership-submenu', 'membership-submenu-arrow')"
+                    class="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl transition cursor-pointer {{ request()->routeIs('admin.membership.*') ? 'bg-white text-zinc-900 font-semibold shadow-xs ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}"
+                >
+                    <span class="flex items-center gap-3">
+                        <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.membership.*') ? 'text-zinc-900' : 'text-zinc-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        <span>Membership</span>
+                    </span>
+                    <svg id="membership-submenu-arrow" class="w-3.5 h-3.5 text-zinc-400 transition-transform {{ request()->routeIs('admin.membership.*') ? 'rotate-180' : '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div id="membership-submenu" class="ml-4 pl-3 border-l border-zinc-200/90 space-y-0.5 {{ request()->routeIs('admin.membership.*') ? '' : 'hidden' }}">
+                    <a href="{{ route('admin.membership.index') }}" class="sidebar-sub-item block px-2.5 py-1.5 rounded-lg text-xs transition {{ request()->routeIs('admin.membership.index') ? 'bg-zinc-200/80 text-zinc-900 font-semibold' : 'text-zinc-600 hover:bg-zinc-200/45 hover:text-zinc-900' }}">
+                        Anggota Member
+                    </a>
+                    <a href="{{ route('admin.membership.riwayat') }}" class="sidebar-sub-item block px-2.5 py-1.5 rounded-lg text-xs transition {{ request()->routeIs('admin.membership.riwayat') ? 'bg-zinc-200/80 text-zinc-900 font-semibold' : 'text-zinc-600 hover:bg-zinc-200/45 hover:text-zinc-900' }}">
+                        Riwayat Transaksi
+                    </a>
+                    <a href="{{ route('admin.membership.reward') }}" class="sidebar-sub-item block px-2.5 py-1.5 rounded-lg text-xs transition {{ request()->routeIs('admin.membership.reward') ? 'bg-zinc-200/80 text-zinc-900 font-semibold' : 'text-zinc-600 hover:bg-zinc-200/45 hover:text-zinc-900' }}">
+                        Atur Reward
+                    </a>
+                </div>
+            </div>
+
+            <a href="{{ route('admin.voucher.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('admin.voucher.*') ? 'bg-white text-zinc-900 font-semibold shadow-xs ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}">
+                <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.voucher.*') ? 'text-zinc-900' : 'text-zinc-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/></svg>
+                Voucher
             </a>
 
-            <div class="space-y-1">
+            <div class="sidebar-group space-y-1">
                 <button
                     type="button"
                     onclick="toggleSidebarSubmenu('terima-laporan-submenu', 'terima-laporan-submenu-arrow')"
@@ -200,8 +274,8 @@
                     </span>
                     <svg id="terima-laporan-submenu-arrow" class="w-3.5 h-3.5 text-zinc-400 transition-transform {{ request()->routeIs('admin.terima-laporan.*') ? 'rotate-180' : '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </button>
-                <div id="terima-laporan-submenu" class="pl-8 space-y-1 {{ request()->routeIs('admin.terima-laporan.*') ? '' : 'hidden' }}">
-                    <a href="{{ route('admin.terima-laporan.kehadiran') }}" class="block px-3 py-1.5 rounded-lg text-xs transition {{ request()->routeIs('admin.terima-laporan.kehadiran') ? 'bg-zinc-900 text-white font-semibold' : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-900' }}">
+                <div id="terima-laporan-submenu" class="ml-4 pl-3 border-l border-zinc-200/90 space-y-0.5 {{ request()->routeIs('admin.terima-laporan.*') ? '' : 'hidden' }}">
+                    <a href="{{ route('admin.terima-laporan.kehadiran') }}" class="sidebar-sub-item block px-2.5 py-1.5 rounded-lg text-xs transition {{ request()->routeIs('admin.terima-laporan.kehadiran*') ? 'bg-zinc-200/80 text-zinc-900 font-semibold' : 'text-zinc-600 hover:bg-zinc-200/45 hover:text-zinc-900' }}">
                         Laporan Kehadiran
                     </a>
                 </div>
@@ -378,6 +452,53 @@
         const arrow = document.getElementById(arrowId);
         if (sub) sub.classList.toggle('hidden');
         if (arrow) arrow.classList.toggle('rotate-180');
+    }
+
+    function filterSidebarMenus(query) {
+        const nav = document.getElementById('sidebar-nav');
+        if (!nav) return;
+        const needle = (query || '').toLowerCase().trim();
+
+        nav.querySelectorAll(':scope > a').forEach(a => {
+            a.style.display = (!needle || a.innerText.toLowerCase().includes(needle)) ? '' : 'none';
+        });
+
+        nav.querySelectorAll(':scope > div.space-y-1').forEach(group => {
+            const btn = group.querySelector('button');
+            const sub = group.querySelector('[id$="-submenu"]');
+            const arrow = group.querySelector('[id$="-submenu-arrow"]');
+            if (!btn || !sub) return;
+
+            if (!needle) {
+                group.style.display = '';
+                sub.querySelectorAll('.sidebar-sub-item, .sidebar-micro-label').forEach(el => { el.style.display = ''; });
+                if (sub.dataset.wasHidden === '1') sub.classList.add('hidden');
+                if (arrow && sub.dataset.wasHidden === '1') arrow.classList.remove('rotate-180');
+                delete sub.dataset.wasHidden;
+                return;
+            }
+
+            if (sub.dataset.wasHidden === undefined) {
+                sub.dataset.wasHidden = sub.classList.contains('hidden') ? '1' : '0';
+            }
+
+            const parentMatches = btn.innerText.toLowerCase().includes(needle);
+            let anySubMatches = false;
+            sub.querySelectorAll('.sidebar-sub-item').forEach(item => {
+                const match = parentMatches || item.innerText.toLowerCase().includes(needle);
+                item.style.display = match ? '' : 'none';
+                if (match) anySubMatches = true;
+            });
+            sub.querySelectorAll('.sidebar-micro-label').forEach(lbl => {
+                lbl.style.display = parentMatches ? '' : 'none';
+            });
+
+            group.style.display = (parentMatches || anySubMatches) ? '' : 'none';
+            if (anySubMatches && !parentMatches) {
+                sub.classList.remove('hidden');
+                if (arrow) arrow.classList.add('rotate-180');
+            }
+        });
     }
 
     document.addEventListener('click', function (e) {

@@ -60,13 +60,14 @@
                     foreach ($items as $node) {
                         $f = $node['folder'];
                         $childrenHtml = $renderSidebarTree((int) $f->id, $depth + 1);
-                        $hasChildren = $childrenHtml !== '';
+                        $folderFiles = $f->relationLoaded('files') ? $f->files : collect();
+                        $hasChildren = $childrenHtml !== '' || $folderFiles->isNotEmpty();
                         $isActive = $currentFolder && $currentFolder->id === $f->id;
                         $padLeft = 8 + ($depth * 14);
                         $url = route('admin.documents.index', array_filter(['folder' => $f->id, 'division' => $selectedDivision]));
 
                         $html .= '<div class="tree-node">';
-                        $html .= '<div draggable="true" data-drag-type="folder" data-folder-id="' . e($f->id) . '" ondragstart="fmDragStart(event)" ondragover="fmDragOver(event)" ondragleave="fmDragLeave(event)" ondrop="fmDropOnFolder(event, ' . e($f->id) . ')" style="padding-left:' . $padLeft . 'px" class="fm-drop-target flex items-center justify-between pr-2 py-1.5 rounded-xl transition cursor-grab active:cursor-grabbing ' . ($isActive ? 'bg-zinc-100 text-zinc-900 font-semibold ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-100/70 hover:text-zinc-900') . '">';
+                        $html .= '<div draggable="true" data-drag-type="folder" data-folder-id="' . e($f->id) . '" data-parent-id="' . e($f->parent_id ?? '') . '" ondragstart="fmDragStart(event)" ondragover="fmFolderDragOver(event)" ondragleave="fmDragLeave(event)" ondrop="fmFolderDrop(event, ' . e($f->id) . ', ' . e($f->parent_id ?? 'null') . ')" style="padding-left:' . $padLeft . 'px" class="fm-drop-target flex items-center justify-between pr-2 py-1.5 rounded-xl transition cursor-grab active:cursor-grabbing ' . ($isActive ? 'bg-zinc-100 text-zinc-900 font-semibold ring-1 ring-zinc-200/80' : 'text-zinc-600 hover:bg-zinc-100/70 hover:text-zinc-900') . '">';
                         $html .= '<span class="flex items-center gap-1 min-w-0 flex-1">';
                         if ($hasChildren) {
                             $html .= '<button type="button" onclick="toggleTreeBranch(this)" class="p-0.5 rounded hover:bg-zinc-200/70 text-zinc-400 transition-transform duration-150 rotate-90 cursor-pointer shrink-0"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg></button>';
@@ -79,9 +80,22 @@
                         $html .= '</a></span>';
                         $html .= '<span class="text-[10px] px-1.5 py-0.5 rounded-md shrink-0 ml-1 ' . ($isActive ? 'bg-white text-zinc-700 ring-1 ring-zinc-200/80' : 'bg-zinc-100 text-zinc-500') . '">' . e($f->files_count) . '</span>';
                         $html .= '</div>';
+
                         if ($hasChildren) {
-                            $html .= '<div class="tree-children space-y-0.5 mt-0.5">' . $childrenHtml . '</div>';
+                            $html .= '<div class="tree-children space-y-0.5 mt-0.5">';
+                            $html .= $childrenHtml;
+                            $filePad = $padLeft + 20;
+                            foreach ($folderFiles as $fl) {
+                                $fileUrl = $fl->isPreviewable() ? route('admin.documents.preview', $fl) : route('admin.documents.download', $fl);
+                                $targetAttr = $fl->isPreviewable() ? ' target="_blank"' : '';
+                                $html .= '<div draggable="true" data-drag-type="file" data-file-id="' . e($fl->id) . '" ondragstart="fmDragStart(event)" style="padding-left:' . $filePad . 'px" class="flex items-center gap-1.5 pr-2 py-1 rounded-lg text-[11px] text-zinc-500 hover:bg-zinc-100/80 hover:text-zinc-900 cursor-grab active:cursor-grabbing">';
+                                $html .= '<svg class="w-3.5 h-3.5 shrink-0 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>';
+                                $html .= '<a href="' . e($fileUrl) . '"' . $targetAttr . ' draggable="false" class="truncate flex-1">' . e($fl->original_name) . '</a>';
+                                $html .= '</div>';
+                            }
+                            $html .= '</div>';
                         }
+
                         $html .= '</div>';
                     }
                     return $html;
@@ -411,6 +425,7 @@
 
     let fmDragPayload = null;
     function fmDragStart(e) {
+        e.stopPropagation();
         const el = e.currentTarget;
         fmDragPayload = {
             type: el.dataset.dragType,
@@ -421,6 +436,11 @@
         e.dataTransfer.setData('text/plain', JSON.stringify(fmDragPayload));
     }
 
+    function fmClearDropStyles(el) {
+        el.classList.remove('ring-2', 'ring-amber-400', 'bg-amber-50/70', 'border-t-2', 'border-b-2', 'border-amber-500');
+        delete el.dataset.dropPos;
+    }
+
     function fmDragOver(e) {
         if (!fmDragPayload) return;
         e.preventDefault();
@@ -428,14 +448,91 @@
         e.currentTarget.classList.add('ring-2', 'ring-amber-400', 'bg-amber-50/70');
     }
 
+    function fmFolderDragOver(e) {
+        if (!fmDragPayload) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        const el = e.currentTarget;
+        fmClearDropStyles(el);
+
+        if (fmDragPayload.type === 'file') {
+            el.dataset.dropPos = 'inside';
+            el.classList.add('ring-2', 'ring-amber-400', 'bg-amber-50/70');
+            return;
+        }
+
+        const rect = el.getBoundingClientRect();
+        const ratio = (e.clientY - rect.top) / Math.max(rect.height, 1);
+        if (ratio < 0.28) {
+            el.dataset.dropPos = 'before';
+            el.classList.add('border-t-2', 'border-amber-500');
+        } else if (ratio > 0.72) {
+            el.dataset.dropPos = 'after';
+            el.classList.add('border-b-2', 'border-amber-500');
+        } else {
+            el.dataset.dropPos = 'inside';
+            el.classList.add('ring-2', 'ring-amber-400', 'bg-amber-50/70');
+        }
+    }
+
     function fmDragLeave(e) {
-        e.currentTarget.classList.remove('ring-2', 'ring-amber-400', 'bg-amber-50/70');
+        fmClearDropStyles(e.currentTarget);
+    }
+
+    async function fmFolderDrop(e, targetFolderId, targetParentId) {
+        e.preventDefault();
+        e.stopPropagation();
+        const el = e.currentTarget;
+        const pos = el.dataset.dropPos || 'inside';
+        fmClearDropStyles(el);
+
+        const payload = fmDragPayload;
+        fmDragPayload = null;
+        if (!payload) return;
+
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+        if (payload.type === 'folder' && payload.folderId) {
+            if (String(payload.folderId) === String(targetFolderId)) return;
+
+            let bodyData;
+            if (pos === 'before' || pos === 'after') {
+                bodyData = {
+                    parent_id: targetParentId,
+                    position: pos,
+                    reference_id: targetFolderId,
+                };
+            } else {
+                bodyData = {
+                    parent_id: targetFolderId,
+                    position: 'inside',
+                };
+            }
+
+            const res = await fetch('/kantor/dokumen/folders/' + encodeURIComponent(payload.folderId) + '/move', {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrf,
+                },
+                body: JSON.stringify(bodyData),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.ok) {
+                alert(data.error || 'Gagal memindahkan folder.');
+                return;
+            }
+            window.location.reload();
+        } else if (payload.type === 'file' && payload.fileId && targetFolderId) {
+            await fmMoveFileTo(payload.fileId, targetFolderId, csrf);
+        }
     }
 
     async function fmDropOnFolder(e, targetFolderId) {
         e.preventDefault();
         e.stopPropagation();
-        e.currentTarget.classList.remove('ring-2', 'ring-amber-400', 'bg-amber-50/70');
+        fmClearDropStyles(e.currentTarget);
 
         const payload = fmDragPayload;
         fmDragPayload = null;
@@ -452,7 +549,7 @@
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': csrf,
                 },
-                body: JSON.stringify({ parent_id: targetFolderId }),
+                body: JSON.stringify({ parent_id: targetFolderId, position: 'inside' }),
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok || !data.ok) {
@@ -461,22 +558,26 @@
             }
             window.location.reload();
         } else if (payload.type === 'file' && payload.fileId && targetFolderId) {
-            const res = await fetch('/kantor/dokumen/' + encodeURIComponent(payload.fileId) + '/move', {
-                method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': csrf,
-                },
-                body: JSON.stringify({ target_folder_id: targetFolderId }),
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok || !data.ok) {
-                alert(data.error || 'Gagal memindahkan file.');
-                return;
-            }
-            window.location.reload();
+            await fmMoveFileTo(payload.fileId, targetFolderId, csrf);
         }
+    }
+
+    async function fmMoveFileTo(fileId, targetFolderId, csrf) {
+        const res = await fetch('/kantor/dokumen/' + encodeURIComponent(fileId) + '/move', {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrf,
+            },
+            body: JSON.stringify({ target_folder_id: targetFolderId }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+            alert(data.error || 'Gagal memindahkan file.');
+            return;
+        }
+        window.location.reload();
     }
 </script>
 @endsection

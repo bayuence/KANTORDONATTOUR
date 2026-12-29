@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\KantorTataKelola\FileDokumen\DocumentController;
 use App\Http\Controllers\Admin\KantorTataKelola\KelolaAkun\AdminUserController;
 use App\Http\Controllers\Admin\KantorTataKelola\Membership\MembershipController;
 use App\Http\Controllers\Admin\KantorTataKelola\TerimaLaporan\LaporanKehadiranController;
+use App\Http\Controllers\Admin\KantorTataKelola\Voucher\VoucherController;
 use App\Http\Controllers\Admin\LiveVersionController;
 use App\Http\Controllers\Admin\SubBisnis\AyamGorengBawangPutih\AyamGorengBawangPutihController;
 use App\Http\Controllers\Admin\SubBisnis\AyamGorengBawangPutih\FormatStrukController;
@@ -122,11 +123,29 @@ Route::middleware(['auth', 'admin'])
             Route::post('/laporkan-kehadiran-kantor', [LaporkanKehadiranKantorController::class, 'store'])->name('laporkan-kehadiran-kantor.store');
         });
 
-        // Kantor & Tata Kelola -> Membership
-        Route::get('/membership', [MembershipController::class, 'index'])->name('membership.index');
-        Route::post('/membership', [MembershipController::class, 'store'])->name('membership.store');
-        Route::put('/membership/{member}', [MembershipController::class, 'update'])->name('membership.update');
-        Route::delete('/membership/{member}', [MembershipController::class, 'destroy'])->name('membership.destroy');
+        // Kantor & Tata Kelola -> Membership (Anggota & Riwayat Transaksi)
+        Route::prefix('membership')->name('membership.')->group(function () {
+            Route::get('/', [MembershipController::class, 'index'])->name('index');
+            Route::post('/', [MembershipController::class, 'store'])->name('store');
+            Route::put('/{member}', [MembershipController::class, 'update'])->name('update');
+            Route::delete('/{member}', [MembershipController::class, 'destroy'])->name('destroy');
+
+            Route::get('/riwayat', [MembershipController::class, 'riwayat'])->name('riwayat');
+            Route::post('/riwayat', [MembershipController::class, 'storeTransaction'])->name('riwayat.store');
+            Route::delete('/riwayat/{transaction}', [MembershipController::class, 'destroyTransaction'])->name('riwayat.destroy');
+            Route::get('/reward', [MembershipController::class, 'reward'])->name('reward');
+            Route::post('/reward', [MembershipController::class, 'storeReward'])->name('reward.store');
+            Route::put('/reward/{reward}', [MembershipController::class, 'updateReward'])->name('reward.update');
+            Route::patch('/reward/{reward}/toggle', [MembershipController::class, 'toggleReward'])->name('reward.toggle');
+            Route::delete('/reward/{reward}', [MembershipController::class, 'destroyReward'])->name('reward.destroy');
+        });
+
+        // Kantor & Tata Kelola -> Voucher
+        Route::get('/voucher', [VoucherController::class, 'index'])->name('voucher.index');
+        Route::post('/voucher', [VoucherController::class, 'store'])->name('voucher.store');
+        Route::put('/voucher/{voucher}', [VoucherController::class, 'update'])->name('voucher.update');
+        Route::patch('/voucher/{voucher}/toggle', [VoucherController::class, 'toggle'])->name('voucher.toggle');
+        Route::delete('/voucher/{voucher}', [VoucherController::class, 'destroy'])->name('voucher.destroy');
 
         // Kantor & Tata Kelola -> Terima Laporan
         Route::prefix('terima-laporan')->name('terima-laporan.')->group(function () {
@@ -146,6 +165,9 @@ Route::middleware(['auth', 'admin'])
                 'ayam-goreng-bawang-putih' => app(AyamGorengBawangPutihController::class)->index(),
             };
         })->whereIn('unit', ['donattour', 'serba-baking', 'ayam-goreng-bawang-putih'])->name('bisnis.unit');
+
+        // Serba Baking (15 Sub-Menu Admin Embed SSO)
+        Route::get('/serba-baking/{tab}', [SerbaBakingController::class, 'tab'])->name('serba-baking.tab');
 
         // Ayam Goreng Bawang Putih (8 Sub-Menu Admin -> donattou_ayam Bridge)
         Route::prefix('ayam')->name('ayam.')->group(function () {

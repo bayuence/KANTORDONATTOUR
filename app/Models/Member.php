@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
@@ -14,6 +15,11 @@ class Member extends Model
         'name',
         'phone',
     ];
+
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(MemberTransaction::class, 'member_id')->latest('transacted_at');
+    }
 
     private static bool $tableVerified = false;
 
