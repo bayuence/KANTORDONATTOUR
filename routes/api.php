@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\DeployHookController;
+use App\Http\Controllers\Api\EmployeeDiscountApiController;
 use App\Http\Controllers\Api\KantorBridgeController;
 use App\Http\Controllers\Api\MembershipApiController;
 use App\Http\Controllers\Api\PresensiBridgeController;
@@ -39,4 +40,10 @@ Route::prefix('voucher')->name('api.voucher.')->group(function () {
     Route::match(['get', 'post'], '/check', [VoucherApiController::class, 'check'])->name('check');
     Route::post('/redeem', [VoucherApiController::class, 'redeem'])->name('redeem');
     Route::delete('/redeem', [VoucherApiController::class, 'cancelRedeem'])->name('redeem.destroy');
+});
+
+Route::prefix('employee-discount')->name('api.employee-discount.')->group(function () {
+    Route::match(['get', 'post'], '/check', [EmployeeDiscountApiController::class, 'check'])->name('check');
+    Route::post('/redeem', [EmployeeDiscountApiController::class, 'redeem'])->name('redeem');
+    Route::delete('/redeem', [EmployeeDiscountApiController::class, 'cancelRedeem'])->name('redeem.destroy');
 });

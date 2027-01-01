@@ -279,6 +279,12 @@
                     <a href="{{ route('admin.voucher.riwayat') }}" class="sidebar-sub-item block px-2.5 py-1.5 rounded-lg text-xs transition {{ request()->routeIs('admin.voucher.riwayat') ? 'bg-zinc-200/80 text-zinc-900 font-semibold' : 'text-zinc-600 hover:bg-zinc-200/45 hover:text-zinc-900' }}">
                         Riwayat Voucher
                     </a>
+                    <a href="{{ route('admin.voucher.diskon-pegawai') }}" class="sidebar-sub-item block px-2.5 py-1.5 rounded-lg text-xs transition {{ request()->routeIs('admin.voucher.diskon-pegawai*') ? 'bg-zinc-200/80 text-zinc-900 font-semibold' : 'text-zinc-600 hover:bg-zinc-200/45 hover:text-zinc-900' }}">
+                        Atur Diskon Pegawai
+                    </a>
+                    <a href="{{ route('admin.voucher.riwayat-diskon-pegawai') }}" class="sidebar-sub-item block px-2.5 py-1.5 rounded-lg text-xs transition {{ request()->routeIs('admin.voucher.riwayat-diskon-pegawai') ? 'bg-zinc-200/80 text-zinc-900 font-semibold' : 'text-zinc-600 hover:bg-zinc-200/45 hover:text-zinc-900' }}">
+                        Riwayat Diskon Pegawai
+                    </a>
                 </div>
             </div>
 

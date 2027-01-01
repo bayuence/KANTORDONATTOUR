@@ -23,6 +23,7 @@
             <thead class="text-zinc-500 border-b border-zinc-200">
                 <tr>
                     <th class="py-2">Nama</th>
+                    <th class="py-2">No. Telepon</th>
                     <th class="py-2">Divisi</th>
                     <th class="py-2">Tanggal Lahir</th>
                     <th class="py-2">Role</th>
@@ -32,6 +33,7 @@
                 @foreach($users as $u)
                     <tr>
                         <td class="py-2 font-semibold text-zinc-800">{{ $u->name }}</td>
+                        <td class="py-2 font-mono text-zinc-600">{{ $u->phone ?: '-' }}</td>
                         <td class="py-2 text-zinc-500">{{ $u->division?->name ?? 'Tanpa Divisi' }}</td>
                         <td class="py-2 text-zinc-600">{{ \App\Support\DateId::tanggal($u->dob) }}</td>
                         <td class="py-2">{{ strtoupper((string) $u->role) }}</td>

@@ -61,6 +61,7 @@ class PresensiAdminSubmenusTest extends TestCase
             $table->string('name');
             $table->string('role')->default('employee');
             $table->string('dob')->nullable();
+            $table->string('phone')->nullable();
             $table->text('photo')->nullable();
             $table->string('divisionId')->nullable();
             $table->timestamp('createdAt')->nullable();
@@ -197,7 +198,9 @@ class PresensiAdminSubmenusTest extends TestCase
         Division::create(['id' => 'd1', 'name' => 'Kasir']);
         Shift::create(['id' => 's1', 'name' => 'Pagi', 'checkInTime' => '08:00', 'checkOutTime' => '17:00']);
         Shift::create(['id' => 's2', 'name' => 'Siang', 'checkInTime' => '13:00', 'checkOutTime' => '21:00']);
-        PresensiUser::create(['id' => 'u1', 'name' => 'Cahyani', 'role' => 'employee', 'divisionId' => 'd1']);
+        PresensiUser::create(['id' => 'u1', 'name' => 'Cahyani', 'phone' => '081234567890', 'role' => 'employee', 'divisionId' => 'd1']);
+
+        $this->actingAs($this->admin)->get('/kantor/presensi/master')->assertOk()->assertSee('081234567890');
 
         LeaveRequest::create(['id' => 'lv1', 'userId' => 'u1', 'requestDate' => '2026-12-28', 'type' => 'izin', 'status' => 'pending']);
         $this->actingAs($this->admin)->patch('/kantor/presensi/izin/lv1', ['status' => 'approved'])->assertRedirect();
@@ -238,7 +241,9 @@ class PresensiAdminSubmenusTest extends TestCase
     public function test_laporkan_kehadiran_kantor_and_terima_laporan_workflow(): void
     {
         Division::create(['id' => 'd1', 'name' => 'Kasir']);
-        PresensiUser::create(['id' => 'u1', 'name' => 'Cahyani', 'role' => 'employee', 'divisionId' => 'd1']);
+        PresensiUser::create(['id' => 'u1', 'name' => 'Cahyani', 'phone' => '081234567890', 'role' => 'employee', 'divisionId' => 'd1']);
+
+        $this->actingAs($this->admin)->get('/kantor/presensi/master')->assertOk()->assertSee('081234567890');
         LeaveRequest::create([
             'id' => 'lv-sakit',
             'userId' => 'u1',

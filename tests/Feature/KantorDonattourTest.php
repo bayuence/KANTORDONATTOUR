@@ -44,6 +44,7 @@ class KantorDonattourTest extends TestCase
             $table->string('name');
             $table->string('role')->default('employee');
             $table->string('dob')->nullable();
+            $table->string('phone')->nullable();
             $table->text('photo')->nullable();
             $table->string('divisionId')->nullable();
             $table->timestamp('createdAt')->nullable();
@@ -250,18 +251,29 @@ class KantorDonattourTest extends TestCase
         Division::create(['id' => 'div-prod', 'name' => 'Produksi']);
 
         $this->actingAs($admin)->post('/kantor/akun/karyawan', [
+            'name' => 'Karyawan Gagal',
+            'dob' => '2000-07-20',
+            'phone' => '0211234567',
+            'role' => 'employee',
+            'division_id' => 'div-prod',
+        ])->assertSessionHasErrors('phone');
+
+        $this->actingAs($admin)->post('/kantor/akun/karyawan', [
             'name' => 'Karyawan Baru',
             'dob' => '2000-07-20',
+            'phone' => '081234567890',
             'role' => 'employee',
             'division_id' => 'div-prod',
         ])->assertRedirect();
 
         $created = PresensiUser::where('name', 'Karyawan Baru')->firstOrFail();
         $this->assertSame('employee', $created->role);
+        $this->assertSame('081234567890', $created->phone);
 
         $this->actingAs($admin)->put("/kantor/akun/karyawan/{$created->id}", [
             'name' => 'Karyawan Edited',
             'dob' => '2000-07-21',
+            'phone' => '089876543210',
             'role' => 'admin',
             'division_id' => 'div-prod',
         ])->assertRedirect();
@@ -269,6 +281,7 @@ class KantorDonattourTest extends TestCase
         $created->refresh();
         $this->assertSame('Karyawan Edited', $created->name);
         $this->assertSame('admin', $created->role);
+        $this->assertSame('089876543210', $created->phone);
 
         $this->actingAs($admin)->delete("/kantor/akun/karyawan/{$created->id}")->assertRedirect();
         $this->assertSame('DELETED', $created->fresh()->role);
@@ -560,5 +573,79 @@ class KantorDonattourTest extends TestCase
             ->assertOk()
             ->assertJsonPath('ok', true)
             ->assertJsonPath('rows.0.name', 'ence');
+    }
+
+    public function test_employee_discount_crud_and_kasir_apis_work(): void
+    {
+        $admin = Admin::where('name', 'ence')->firstOrFail();
+        Division::create(['id' => 'div-kasir', 'name' => 'Kasir']);
+        PresensiUser::create([
+            'id' => 'emp-pegawai-1',
+            'name' => 'Siti Pegawai',
+            'phone' => '081234567890',
+            'role' => 'employee',
+            'divisionId' => 'div-kasir',
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/kantor/voucher/diskon-pegawai')
+            ->assertOk()
+            ->assertSee('Tambah Diskon Pegawai');
+
+        $this->actingAs($admin)->post('/kantor/voucher/diskon-pegawai', [
+            'name' => 'Diskon Pegawai 20%',
+            'discount_type' => 'percent',
+            'discount_value' => 20,
+            'applicable_unit' => 'ayam-goreng-bawang-putih',
+            'is_active' => 1,
+        ])->assertRedirect();
+
+        $rule = \App\Models\EmployeeDiscount::where('name', 'Diskon Pegawai 20%')->firstOrFail();
+        $this->assertTrue($rule->is_active);
+
+        $token = 'test-bridge-secret';
+        config([
+            'kantordonattour.deploy_hook_token' => $token,
+            'kantordonattour.presensi_bridge_secret' => $token,
+        ]);
+
+        $this->withToken($token)
+            ->getJson('/api/employee-discount/check?phone=089999999999&unit=ayam-goreng-bawang-putih&subtotal=50000')
+            ->assertNotFound();
+
+        $this->withToken($token)
+            ->getJson('/api/employee-discount/check?phone=081234567890&unit=ayam-goreng-bawang-putih&subtotal=50000')
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('employee.name', 'Siti Pegawai')
+            ->assertJsonPath('discount_amount', 10000)
+            ->assertJsonPath('final_total', 40000);
+
+        $this->withToken($token)
+            ->postJson('/api/employee-discount/redeem', [
+                'phone' => '081234567890',
+                'business_unit' => 'ayam-goreng-bawang-putih',
+                'order_ref' => 'AGM-PEG-001',
+                'subtotal' => 50000,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('discount_amount', 10000);
+
+        $this->actingAs($admin)
+            ->get('/kantor/voucher/riwayat-diskon-pegawai')
+            ->assertOk()
+            ->assertSee('Siti Pegawai')
+            ->assertSee('AGM-PEG-001');
+
+        $this->withToken($token)
+            ->deleteJson('/api/employee-discount/redeem', [
+                'business_unit' => 'ayam-goreng-bawang-putih',
+                'order_ref' => 'AGM-PEG-001',
+            ])
+            ->assertOk()
+            ->assertJsonPath('deleted', 1);
+
+        $this->assertDatabaseMissing('employee_discount_usages', ['order_ref' => 'AGM-PEG-001']);
     }
 }

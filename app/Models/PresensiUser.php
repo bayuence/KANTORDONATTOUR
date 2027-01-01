@@ -26,6 +26,7 @@ class PresensiUser extends Model
         'name',
         'role',
         'dob',
+        'phone',
         'photo',
         'divisionId',
         'createdAt',

@@ -11,6 +11,7 @@ use App\Models\PresensiUser;
 use App\Services\PresensiDatabaseService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -28,32 +29,33 @@ class AdminUserController extends Controller
         $admins = Admin::orderBy('name')->get();
         $localByName = $admins->keyBy(fn ($a) => mb_strtolower($a->name));
 
-        $presensiDaily = $this->presensiApi->getDailyReport();
+        $presensiOnline = true;
         try {
-            $photosById = PresensiUser::whereNotNull('photo')->pluck('photo', 'id');
+            $presensiUsers = PresensiUser::with('division')
+                ->whereRaw("UPPER(COALESCE(role, '')) != ?", ['DELETED'])
+                ->orderBy('name')
+                ->get(['id', 'name', 'dob', 'phone', 'role', 'divisionId']);
             $divisionOptions = Division::orderBy('name')->get(['id', 'name']);
         } catch (\Throwable) {
-            $photosById = collect();
+            $presensiUsers = collect();
             $divisionOptions = collect();
+            $presensiOnline = false;
         }
 
-        $allEmployees = collect($presensiDaily['items'] ?? [])
-            ->map(function ($item) use ($localByName, $photosById) {
-                $user = $item['user'] ?? [];
-                $name = (string) ($user['name'] ?? '-');
-                $id = $user['id'] ?? null;
-                $localMatch = $localByName->get(mb_strtolower($name));
-                $dob = $user['dob'] ?? ($localMatch?->dob?->format('Y-m-d'));
+        $allEmployees = $presensiUsers
+            ->map(function (PresensiUser $user) use ($localByName) {
+                $localMatch = $localByName->get(mb_strtolower((string) $user->name));
+                $dob = $user->dob ?: $localMatch?->dob?->format('Y-m-d');
 
                 return [
-                    'id' => $id,
-                    'name' => $name,
+                    'id' => $user->id,
+                    'name' => (string) $user->name,
                     'dob' => $dob,
-                    'role' => strtoupper((string) ($user['role'] ?? 'EMPLOYEE')),
-                    'division' => $user['division']['name'] ?? 'Tanpa Divisi',
-                    'division_id' => $user['division']['id'] ?? null,
-                    'photo' => $user['photo'] ?? ($id ? $photosById->get($id) : null),
-                    'present_today' => !empty($item['inRecord']),
+                    'phone' => $user->phone,
+                    'role' => strtoupper((string) ($user->role ?: 'EMPLOYEE')),
+                    'division' => $user->division?->name ?? 'Tanpa Divisi',
+                    'division_id' => $user->divisionId,
+                    'photo' => null,
                 ];
             })
             ->sortBy(fn ($e) => mb_strtolower((string) $e['name']), SORT_NATURAL)
@@ -75,7 +77,7 @@ class AdminUserController extends Controller
             'divisionOptions' => $divisionOptions,
             'search' => $search,
             'selectedDivision' => $divisionFilter,
-            'presensiOnline' => $presensiDaily['ok'] ?? false,
+            'presensiOnline' => $presensiOnline,
         ]);
     }
 
@@ -134,18 +136,24 @@ class AdminUserController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'dob' => ['required', 'date_format:Y-m-d'],
+            'phone' => ['nullable', 'string', 'max:30', 'regex:/^08[0-9]{6,28}$/'],
             'role' => ['required', 'in:employee,admin'],
             'division_id' => ['nullable', 'string', 'max:191'],
+        ], [
+            'phone.regex' => 'Nomor telepon harus diawali 08 dan hanya berisi angka (minimal 8 digit).',
         ]);
 
         PresensiUser::create([
             'id' => (string) Str::uuid(),
             'name' => trim($data['name']),
             'dob' => $data['dob'],
+            'phone' => filled($data['phone'] ?? null) ? trim($data['phone']) : null,
             'role' => $data['role'],
             'divisionId' => $data['division_id'] ?: null,
             'createdAt' => now('UTC'),
         ]);
+
+        Cache::forget('presensi_db:daily:' . now('Asia/Jakarta')->format('Y-m-d'));
 
         return back()->with('success', "Akun karyawan {$data['name']} berhasil ditambahkan.");
     }
@@ -155,14 +163,18 @@ class AdminUserController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'dob' => ['required', 'date_format:Y-m-d'],
+            'phone' => ['nullable', 'string', 'max:30', 'regex:/^08[0-9]{6,28}$/'],
             'role' => ['required', 'in:employee,admin'],
             'division_id' => ['nullable', 'string', 'max:191'],
+        ], [
+            'phone.regex' => 'Nomor telepon harus diawali 08 dan hanya berisi angka (minimal 8 digit).',
         ]);
 
         $user = PresensiUser::findOrFail($id);
         $user->update([
             'name' => trim($data['name']),
             'dob' => $data['dob'],
+            'phone' => filled($data['phone'] ?? null) ? trim($data['phone']) : null,
             'role' => $data['role'],
             'divisionId' => $data['division_id'] ?: null,
         ]);
@@ -175,6 +187,8 @@ class AdminUserController extends Controller
             'division_name' => $divisionName,
         ], fn ($v) => $v !== null));
 
+        Cache::forget('presensi_db:daily:' . now('Asia/Jakarta')->format('Y-m-d'));
+
         return back()->with('success', "Data karyawan {$user->name} berhasil diperbarui.");
     }
 
@@ -186,6 +200,8 @@ class AdminUserController extends Controller
 
         $user = PresensiUser::findOrFail($id);
         $user->update(['role' => 'DELETED']);
+
+        Cache::forget('presensi_db:daily:' . now('Asia/Jakarta')->format('Y-m-d'));
 
         return back()->with('success', "Akun {$user->name} berhasil dihapus dari daftar aktif.");
     }

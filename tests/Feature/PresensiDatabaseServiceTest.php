@@ -56,6 +56,7 @@ class PresensiDatabaseServiceTest extends TestCase
             $table->string('name');
             $table->string('role')->default('employee');
             $table->string('dob')->nullable();
+            $table->string('phone')->nullable();
             $table->text('photo')->nullable();
             $table->string('divisionId')->nullable();
             $table->timestamp('createdAt')->nullable();

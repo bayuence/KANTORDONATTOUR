@@ -150,7 +150,7 @@ class PresensiDatabaseService
             $users = PresensiUser::with('division')
                 ->whereRaw("UPPER(COALESCE(role, '')) != ?", ['DELETED'])
                 ->orderBy('name')
-                ->get(['id', 'name', 'dob', 'role', 'divisionId']);
+                ->get(['id', 'name', 'dob', 'phone', 'role', 'divisionId']);
 
             $utcStart = Carbon::createFromFormat('Y-m-d', $targetDate, self::TZ)->startOfDay()->utc();
             $utcEnd = Carbon::createFromFormat('Y-m-d', $targetDate, self::TZ)->endOfDay()->utc();
@@ -216,6 +216,7 @@ class PresensiDatabaseService
                         'id' => $user->id,
                         'name' => $user->name,
                         'dob' => $user->dob,
+                        'phone' => $user->phone,
                         'role' => $user->role,
                         'photo' => null,
                         'division' => [

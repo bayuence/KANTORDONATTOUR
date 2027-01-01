@@ -100,6 +100,7 @@
             <thead class="text-slate-500 border-b border-slate-200">
                 <tr>
                     <th class="py-2.5">Karyawan</th>
+                    <th class="py-2.5">No. Telepon</th>
                     <th class="py-2.5">Divisi</th>
                     <th class="py-2.5">Tanggal Lahir</th>
                     <th class="py-2.5">Role</th>
@@ -121,6 +122,7 @@
                                 <span class="font-semibold text-slate-800">{{ $emp['name'] }}</span>
                             </div>
                         </td>
+                        <td class="py-2.5 font-mono text-slate-600">{{ $emp['phone'] ?: '-' }}</td>
                         <td class="py-2.5 text-slate-600">{{ $emp['division'] }}</td>
                         <td class="py-2.5 text-slate-600">
                             {{ \App\Support\DateId::tanggal($emp['dob'] ?? null) }}
@@ -136,7 +138,7 @@
                             @if(!empty($emp['id']))
                                 <button
                                     type="button"
-                                    onclick="openEmployeeEditModal(@js($emp['id']), @js($emp['name']), @js($emp['dob'] ?? ''), @js($emp['division_id'] ?? ''), @js(strtolower($emp['role'])))"
+                                    onclick="openEmployeeEditModal(@js($emp['id']), @js($emp['name']), @js($emp['dob'] ?? ''), @js($emp['phone'] ?? ''), @js($emp['division_id'] ?? ''), @js(strtolower($emp['role'])))"
                                     class="text-slate-700 hover:text-slate-900 font-semibold hover:underline cursor-pointer"
                                 >
                                     Edit
@@ -217,6 +219,10 @@
                 <input type="date" name="dob" id="emp_dob" required class="w-full rounded-lg border border-slate-300 px-3 py-2">
             </div>
             <div>
+                <label class="block font-semibold text-slate-600 mb-1">Nomor Telepon (Opsional, format 08...)</label>
+                <input type="text" name="phone" id="emp_phone" pattern="08[0-9]{6,28}" placeholder="Contoh: 081234567890" class="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono">
+            </div>
+            <div>
                 <label class="block font-semibold text-slate-600 mb-1">Divisi</label>
                 <select name="division_id" id="emp_division_id" class="w-full rounded-lg border border-slate-300 px-3 py-2">
                     <option value="">Tanpa Divisi</option>
@@ -264,17 +270,19 @@ function openEmployeeCreateModal() {
     document.getElementById('emp_method').value = 'POST';
     document.getElementById('emp_name').value = '';
     document.getElementById('emp_dob').value = '';
+    document.getElementById('emp_phone').value = '';
     document.getElementById('emp_division_id').value = '';
     document.getElementById('emp_role').value = 'employee';
     document.getElementById('employee-modal').classList.remove('hidden');
 }
 
-function openEmployeeEditModal(id, name, dob, divisionId, role) {
+function openEmployeeEditModal(id, name, dob, phone, divisionId, role) {
     document.getElementById('employee-modal-title').textContent = 'Edit Akun Karyawan';
     document.getElementById('employee-form').action = `{{ url('/kantor/akun/karyawan') }}/${id}`;
     document.getElementById('emp_method').value = 'PUT';
     document.getElementById('emp_name').value = name || '';
     document.getElementById('emp_dob').value = dob || '';
+    document.getElementById('emp_phone').value = phone || '';
     document.getElementById('emp_division_id').value = divisionId || '';
     document.getElementById('emp_role').value = role === 'admin' ? 'admin' : 'employee';
     document.getElementById('employee-modal').classList.remove('hidden');

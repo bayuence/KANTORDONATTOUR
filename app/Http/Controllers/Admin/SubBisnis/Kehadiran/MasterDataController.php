@@ -19,7 +19,7 @@ class MasterDataController extends Controller
         $users = PresensiUser::with('division')
             ->whereRaw("UPPER(COALESCE(role, '')) != ?", ['DELETED'])
             ->orderBy('name')
-            ->get(['id', 'name', 'dob', 'role', 'divisionId']);
+            ->get(['id', 'name', 'dob', 'phone', 'role', 'divisionId']);
 
         $divisions = Division::orderBy('name')->get();
         $locations = Location::orderBy('name')->get();
